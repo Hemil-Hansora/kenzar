@@ -21,6 +21,7 @@ apps/
 packages/
   shared/   @repo/shared      Zod DTOs, error codes, envelope types (no runtime deps)
   db/       @repo/db          Drizzle schema, createDb(url) factory, migrations
+  auth/     @repo/auth        Better Auth server factory (`@repo/auth/server`) and shared React client (`.`)
   env/      @repo/env         Zod env schemas, typed env, fails fast at boot
   typescript-config/          shared tsconfigs
 ```
@@ -49,15 +50,44 @@ pnpm inngest:dev    # optional: Inngest dev server on http://localhost:8288
                     # (discovers the SDK automatically; UI shows the p0-noop fn)
 ```
 
-### GitHub login (P1)
+### GitHub setup (P1)
 
-1. Create a **GitHub OAuth App** (Settings → Developer settings): callback URL
-   `http://localhost:3000/api/auth/callback/github`.
-2. Put the client id/secret in the root `.env`
-   (`GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`).
-3. Restart `pnpm dev`, open `http://localhost:3001`, and sign in with GitHub.
-   Sessions are stored by Better Auth in the `user`/`session`/`account`/
-   `verification` tables it generates (do not hand-edit those tables).
+Login and repository access are **two separate GitHub registrations**.
+
+**1. GitHub OAuth App — dashboard login** (needed now)
+
+1. Go to <https://github.com/settings/developers> → **New OAuth App**.
+2. Application name: anything (e.g. `Kenzar Local`).
+3. Homepage URL: `http://localhost:3001`
+4. Authorization callback URL (exact): `http://localhost:3000/api/auth/callback/github`
+5. After registering, copy the **Client ID** and **Generate a new client secret**.
+6. Put both in the root `.env`:
+   `GITHUB_CLIENT_ID=...` / `GITHUB_CLIENT_SECRET=...`, restart `pnpm dev`,
+   open `http://localhost:3001`, and sign in.
+
+**2. GitHub App — repository access** (needed for the install flow, next slice)
+
+1. Go to <https://github.com/settings/apps> → **New GitHub App**.
+2. GitHub App name must be globally unique (e.g. `hemil-kenzar-reviewer`).
+3. Homepage URL: `http://localhost:3001`
+4. **Webhook**: Active; Webhook URL must be publicly reachable — for local dev
+   run a tunnel (`cloudflared tunnel --url http://localhost:3000` or ngrok) and
+   use `https://<tunnel>/api/webhooks/github`; generate a random webhook secret
+   and keep it for `GITHUB_WEBHOOK_SECRET` in `.env`.
+5. **Permissions** (least privilege, per `docs/GITHUB_INTEGRATION.md` §2):
+   Repository permissions — Metadata: Read-only, Contents: Read-only,
+   Pull requests: Read and write, Checks: Read and write. Issues: none.
+   Subscribe to events: **Pull request**, **Push**.
+6. Where can this App be installed: `Only on this account` (recommended for
+   a test app).
+7. After creation: note the **App ID**, and **Generate a private key**
+   (downloads a `.pem`) — these become `GITHUB_APP_ID` and
+   `GITHUB_APP_PRIVATE_KEY` in `.env` when the install flow lands.
+8. Use a dedicated test GitHub App and test repositories for development
+   (`docs/ARCHITECTURE.md` §9).
+
+Sessions are stored by Better Auth in the `user`/`session`/`account`/
+`verification` tables it generates (do not hand-edit those tables).
 
 To wipe the local database and start over:
 `docker compose down -v` (also deletes the `kenzar_pgdata` volume), then

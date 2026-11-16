@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "better-auth": "^1.7.25",
+    "@repo/auth": "workspace:*",
     "next": "^16.4.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

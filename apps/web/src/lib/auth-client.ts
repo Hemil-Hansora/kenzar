@@ -1,10 +1,8 @@
-import { createAuthClient } from "better-auth/react";
+import { createAuthClient } from "@repo/auth";
 
 /**
- * Client for the Better Auth handler mounted at /api/auth/* on the API
- * (localhost:3000). The dashboard itself runs on :3001, so requests are
- * cross-origin; the API trusts WEB_ORIGIN for OAuth redirects.
+ * Better Auth client for the dashboard. Points at the auth handler mounted at
+ * /api/auth/* on the API (:3000); requests are cross-origin, so the API
+ * trusts WEB_ORIGIN for CORS and OAuth redirects.
  */
-export const authClient = createAuthClient({
-  baseURL: "http://localhost:3000",
-});
+export const authClient = createAuthClient("http://localhost:3000");

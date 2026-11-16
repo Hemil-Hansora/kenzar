@@ -44,16 +44,23 @@ apps/
 packages/
   shared/                      Zod contracts, types, enums, error codes
   db/                          Drizzle schema, migrations, client, data access
+  auth/                        Better Auth server factory and shared React client
   config/                      Shared TypeScript and lint configuration
 evals/                         Labeled cases, runner, scorer, result artifacts
 ```
 
 Dependency direction:
 
-- `web → shared`
-- `api → shared, db`
+- `web → shared, auth`
+- `api → shared, db, auth`
+- `auth → db, env`
 - `db → no app-level package`
 - `shared → no app-level package`
+
+`packages/auth` has two entry points: `.` exports the shared React client (web
+bundle-safe) and `./server` exports the Better Auth server factory (API only).
+Do not import `@repo/auth/server` from the web app; it would pull server
+dependencies into the browser bundle.
 
 Keep policy functions pure: they accept typed data and return decisions without I/O. Domain code stays in `apps/api` until a second app has a concrete need to import it.
 

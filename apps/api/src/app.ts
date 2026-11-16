@@ -15,7 +15,7 @@ import { DrizzleUsersRepository } from "./modules/users/users.repository";
 import { UsersService } from "./modules/users/users.service";
 import { createUsersRoutes } from "./modules/users/users.routes";
 import { inngestHandler } from "./inngest/serve";
-import { createAuth } from "./auth";
+import { createAuth } from "@repo/auth/server";
 
 /** Bounded request timeout; failures surface as a 503 HTTPException. */
 const REQUEST_TIMEOUT_MS = 30_000;
