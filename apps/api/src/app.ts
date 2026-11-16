@@ -5,6 +5,7 @@ import { cors } from "hono/cors";
 import { timeout } from "hono/timeout";
 import type { Database } from "@repo/db";
 import { sql } from "@repo/db";
+import { authEnv } from "@repo/env";
 import { requestContext } from "./middleware/request-context";
 import { handleError } from "./middleware/error-handler";
 import { ok } from "./core/response";
@@ -29,7 +30,9 @@ export function createApp(deps: AppDeps) {
 
   app.use(requestContext());
   app.use(secureHeaders());
-  app.use("*", cors());
+  // The dashboard (:3001) calls this API (:3000) cross-origin with session
+  // cookies — a specific origin + credentials is required; "*" breaks cookies.
+  app.use("*", cors({ origin: authEnv.WEB_ORIGIN, credentials: true }));
   app.use("*", timeout(REQUEST_TIMEOUT_MS)); // Liveness: process is up, no external checks.
   app.get("/health", (c) => ok(c, { status: "healthy" }));
 

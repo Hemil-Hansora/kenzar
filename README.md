@@ -49,6 +49,16 @@ pnpm inngest:dev    # optional: Inngest dev server on http://localhost:8288
                     # (discovers the SDK automatically; UI shows the p0-noop fn)
 ```
 
+### GitHub login (P1)
+
+1. Create a **GitHub OAuth App** (Settings → Developer settings): callback URL
+   `http://localhost:3000/api/auth/callback/github`.
+2. Put the client id/secret in the root `.env`
+   (`GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`).
+3. Restart `pnpm dev`, open `http://localhost:3001`, and sign in with GitHub.
+   Sessions are stored by Better Auth in the `user`/`session`/`account`/
+   `verification` tables it generates (do not hand-edit those tables).
+
 To wipe the local database and start over:
 `docker compose down -v` (also deletes the `kenzar_pgdata` volume), then
 re-run `docker compose up -d` and `pnpm db:migrate`.
