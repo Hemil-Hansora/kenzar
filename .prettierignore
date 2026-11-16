@@ -1,0 +1,5 @@
+# oxfmt reads .prettierignore for ignores.
+# Keep hand-authored spec documents and generated files untouched.
+docs/
+AGENTS.md
+packages/db/drizzle/

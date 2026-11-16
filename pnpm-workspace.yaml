@@ -1,0 +1,9 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# drizzle-kit depends on esbuild, which needs a postinstall script.
+onlyBuiltDependencies:
+  - esbuild
+allowBuilds:
+  esbuild: true

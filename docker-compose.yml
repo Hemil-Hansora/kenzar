@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: kenzar-pg
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: kenzar
+    ports:
+      - "5432:5432"
+    volumes:
+      - kenzar_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d kenzar"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  kenzar_pgdata:
+    # Explicit name so the volume survives compose project renames and
+    # matches the volume created by the manual `docker run` in the README.
+    name: kenzar_pgdata

@@ -1,0 +1,67 @@
+import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
+import { secureHeaders } from "hono/secure-headers";
+import { cors } from "hono/cors";
+import { timeout } from "hono/timeout";
+import { sql } from "drizzle-orm";
+import type { Database } from "@repo/db";
+import { requestContext } from "./middleware/request-context";
+import { handleError } from "./middleware/error-handler";
+import { ok } from "./core/response";
+import { ERROR_CODES } from "@repo/shared";
+import type { AppEnv } from "./core/types";
+import { DrizzleUsersRepository } from "./modules/users/users.repository";
+import { UsersService } from "./modules/users/users.service";
+import { createUsersRoutes } from "./modules/users/users.routes";
+
+/** Bounded request timeout; failures surface as a 503 HTTPException. */
+const REQUEST_TIMEOUT_MS = 30_000;
+
+/** Dependencies injected at composition time. app.ts is the only wiring site. */
+export type AppDeps = {
+  db: Database;
+};
+
+export function createApp(deps: AppDeps) {
+  const app = new Hono<AppEnv>();
+
+  app.use(requestContext());
+  app.use(secureHeaders());
+  app.use("*", cors());
+  app.use("*", timeout(REQUEST_TIMEOUT_MS)); // Liveness: process is up, no external checks.
+  app.get("/health", (c) => ok(c, { status: "healthy" }));
+
+  // Readiness: DB is reachable.
+  app.get("/ready", async (c) => {
+    try {
+      await deps.db.execute(sql`select 1`);
+      return ok(c, { status: "ready" });
+    } catch {
+      throw new HTTPException(503, { message: "Service unavailable: database not ready" });
+    }
+  });
+
+  // Module wiring. Adding a module = new folder in modules/ + one line here.
+  const usersService = new UsersService(new DrizzleUsersRepository(deps.db));
+  const apiV1 = new Hono<AppEnv>();
+  apiV1.route("/users", createUsersRoutes(usersService));
+  app.route("/api/v1", apiV1);
+
+  app.notFound((c) =>
+    c.json(
+      {
+        success: false,
+        error: { code: ERROR_CODES.NOT_FOUND, message: "Route not found" },
+        requestId: c.get("requestId"),
+      },
+      404,
+    ),
+  );
+
+  app.onError(handleError);
+
+  return app;
+}
+
+/** Hono RPC type for frontend clients via hc<AppType>. */
+export type AppType = ReturnType<typeof createApp>;
