@@ -11,10 +11,12 @@
     "typecheck": "turbo typecheck",
     "test": "turbo test",
     "db:generate": "turbo db:generate",
-    "db:migrate": "turbo db:migrate"
+    "db:migrate": "turbo db:migrate",
+    "inngest:dev": "inngest dev"
   },
   "devDependencies": {
     "husky": "^9.1.7",
+    "inngest-cli": "^1.53.0",
     "lint-staged": "^17.6.0",
     "oxfmt": "^0.78.0",
     "oxlint": "^1.93.0",

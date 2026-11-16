@@ -44,7 +44,9 @@ docker compose up -d
 cp .env.example .env      # .env lives at the REPO ROOT — never apps/api/
 pnpm db:migrate
 
-pnpm dev                  # run from the repo root; API on http://localhost:3000
+pnpm dev            # API on http://localhost:3000, web on http://localhost:3001
+pnpm inngest:dev    # optional: Inngest dev server on http://localhost:8288
+                    # (discovers the SDK automatically; UI shows the p0-noop fn)
 ```
 
 To wipe the local database and start over:
