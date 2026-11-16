@@ -9,6 +9,7 @@ export default defineConfig({
     env: {
       DATABASE_URL: "postgres://localhost:5432/test-placeholder",
       BETTER_AUTH_SECRET: "test-secret-value-at-least-32-characters-long!!",
+      GITHUB_WEBHOOK_SECRET: "test-webhook-secret-16ch",
     },
   },
 });

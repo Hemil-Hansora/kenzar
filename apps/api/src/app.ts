@@ -14,8 +14,12 @@ import type { AppEnv } from "./core/types";
 import { DrizzleUsersRepository } from "./modules/users/users.repository";
 import { UsersService } from "./modules/users/users.service";
 import { createUsersRoutes } from "./modules/users/users.routes";
+import { DrizzleWebhookRepository } from "./github/webhook.repository";
+import { WebhookService } from "./github/webhook.service";
+import { createWebhookRoutes } from "./github/webhook.routes";
 import { inngestHandler } from "./inngest/serve";
 import { createAuth } from "@repo/auth/server";
+import { githubEnv } from "@repo/env";
 
 /** Bounded request timeout; failures surface as a 503 HTTPException. */
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -51,6 +55,14 @@ export function createApp(deps: AppDeps) {
   const apiV1 = new Hono<AppEnv>();
   apiV1.route("/users", createUsersRoutes(usersService));
   app.route("/api/v1", apiV1);
+
+  // GitHub webhook intake: raw-body HMAC, delivery dedupe, allowlist routing.
+  // Needs the raw body, so it stays outside the JSON-parsing /api/v1 group.
+  const webhookService = new WebhookService(
+    new DrizzleWebhookRepository(deps.db),
+    githubEnv.GITHUB_WEBHOOK_SECRET,
+  );
+  app.route("/api/webhooks/github", createWebhookRoutes(webhookService));
 
   // Inngest durable-function endpoint (GET + POST), outside /api/v1.
   app.use("/api/inngest", inngestHandler);

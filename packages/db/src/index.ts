@@ -4,4 +4,4 @@ export * from "./schema";
 // directly — this package is the single data-access entry point. This also
 // guarantees one drizzle type instance for our code even when other packages
 // (better-auth) resolve their own copy.
-export { eq, ne, and, or, not, sql, asc, desc, count } from "drizzle-orm";
+export { eq, ne, and, or, not, sql, asc, desc, count, inArray } from "drizzle-orm";

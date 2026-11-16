@@ -1,3 +1,4 @@
 export { ERROR_CODES, type ErrorCode } from "./errors";
 export * from "./responses";
 export * from "./modules/users";
+export * from "./modules/webhooks";
