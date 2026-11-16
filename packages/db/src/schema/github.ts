@@ -14,20 +14,20 @@ import {
 } from "drizzle-orm/pg-core";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
+import { user } from "./auth";
+
 /**
  * GitHub App installations, repositories, and repository settings
- * (docs/DATABASE.md §3).
- *
- * `owner_user_id` references the Better Auth `user` table, which is generated
- * in P1; the FK constraint is added by a later migration once that schema
- * exists. Keep credentials out of these tables.
+ * (docs/DATABASE.md §3). Keep credentials out of these tables.
  */
 
 export const githubInstallations = pgTable(
   "github_installations",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    ownerUserId: text("owner_user_id").notNull(),
+    ownerUserId: text("owner_user_id")
+      .notNull()
+      .references(() => user.id),
     githubInstallationId: bigint("github_installation_id", { mode: "number" }).notNull().unique(),
     accountLogin: text("account_login").notNull(),
     accountType: text("account_type").notNull(),

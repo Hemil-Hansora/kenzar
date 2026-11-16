@@ -3,8 +3,8 @@ import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
 import { cors } from "hono/cors";
 import { timeout } from "hono/timeout";
-import { sql } from "drizzle-orm";
 import type { Database } from "@repo/db";
+import { sql } from "@repo/db";
 import { requestContext } from "./middleware/request-context";
 import { handleError } from "./middleware/error-handler";
 import { ok } from "./core/response";
@@ -14,6 +14,7 @@ import { DrizzleUsersRepository } from "./modules/users/users.repository";
 import { UsersService } from "./modules/users/users.service";
 import { createUsersRoutes } from "./modules/users/users.routes";
 import { inngestHandler } from "./inngest/serve";
+import { createAuth } from "./auth";
 
 /** Bounded request timeout; failures surface as a 503 HTTPException. */
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -50,6 +51,10 @@ export function createApp(deps: AppDeps) {
 
   // Inngest durable-function endpoint (GET + POST), outside /api/v1.
   app.use("/api/inngest", inngestHandler);
+
+  // Better Auth identity endpoints (session, OAuth, callback).
+  const auth = createAuth(deps.db);
+  app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
   app.notFound((c) =>
     c.json(

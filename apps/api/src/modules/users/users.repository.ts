@@ -1,5 +1,4 @@
-import { asc, eq, sql } from "drizzle-orm";
-import type { Database, User } from "@repo/db";
+import { asc, eq, sql, type Database, type User } from "@repo/db";
 import { users } from "@repo/db";
 import { ConflictError } from "../../core/errors";
 

@@ -2,10 +2,16 @@ packages:
   - "apps/*"
   - "packages/*"
 
-# drizzle-kit depends on esbuild, which needs a postinstall script.
-onlyBuiltDependencies:
-  - esbuild
+# Packages that need postinstall scripts (pnpm blocks them by default).
 allowBuilds:
   esbuild: true
   protobufjs: true
   inngest-cli: true
+  better-sqlite3: true
+  "@prisma/client": true
+
+# better-auth ships its own drizzle-orm; force one version across the workspace
+# so types stay structurally identical (DB vs better-auth adapters).
+overrides:
+  drizzle-orm: "^0.41.0"
+dedupePeerDependents: true
