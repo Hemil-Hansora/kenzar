@@ -1,6 +1,14 @@
 {
   "$schema": "https://turborepo.com/schema.json",
-  "globalEnv": ["NODE_ENV", "PORT", "LOG_LEVEL", "DATABASE_URL"],
+  "globalEnv": [
+    "NODE_ENV",
+    "PORT",
+    "LOG_LEVEL",
+    "DATABASE_URL",
+    "INNGEST_DEV",
+    "INNGEST_SIGNING_KEY",
+    "INNGEST_EVENT_KEY"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
