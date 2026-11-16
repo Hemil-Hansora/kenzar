@@ -13,6 +13,7 @@ import type { AppEnv } from "./core/types";
 import { DrizzleUsersRepository } from "./modules/users/users.repository";
 import { UsersService } from "./modules/users/users.service";
 import { createUsersRoutes } from "./modules/users/users.routes";
+import { inngestHandler } from "./inngest/serve";
 
 /** Bounded request timeout; failures surface as a 503 HTTPException. */
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -46,6 +47,9 @@ export function createApp(deps: AppDeps) {
   const apiV1 = new Hono<AppEnv>();
   apiV1.route("/users", createUsersRoutes(usersService));
   app.route("/api/v1", apiV1);
+
+  // Inngest durable-function endpoint (GET + POST), outside /api/v1.
+  app.use("/api/inngest", inngestHandler);
 
   app.notFound((c) =>
     c.json(

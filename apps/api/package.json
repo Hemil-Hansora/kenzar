@@ -17,6 +17,7 @@
     "@repo/shared": "workspace:*",
     "drizzle-orm": "^0.38.0",
     "hono": "^4.13.18",
+    "inngest": "^4.26.2",
     "pino": "^10.4.0",
     "zod": "^4.0.0"
   },
