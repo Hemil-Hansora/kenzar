@@ -41,7 +41,7 @@ The phase order intentionally establishes a diff-only baseline and evaluation ha
 - Add `pull_requests`, `reviews`, `review_file_tasks`, and `ai_runs` persistence.
 - Create repository settings defaults and capture settings snapshot/policy version on each review.
 - Fetch PR metadata and changed file patches through Octokit.
-- Implement `github/diff.ts` and fixture tests for valid right-side changed lines/hunks.
+- Implement `github/pull-requests/diff.ts` and fixture tests for valid right-side changed lines/hunks.
 - Implement basic file eligibility and coverage recording.
 - Make one OpenAI call per eligible file using diff-only context; this becomes evaluation mode `baseline`.
 - Define Zod finding-candidate schema and validate path, line, category, severity, evidence, and suggestions before persistence.

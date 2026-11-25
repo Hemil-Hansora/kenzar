@@ -73,7 +73,9 @@ Do not store full webhook payloads by default. Retain only fields needed for ded
 
 ## 6. Diff parsing and line eligibility
 
-Implement and unit-test a dedicated `github/diff.ts` parser using the unified diff returned by `GET /repos/{owner}/{repo}/pulls/{pull_number}/files` (paginate all pages).
+Implement and unit-test a dedicated `github/pull-requests/diff.ts` parser using the unified diff returned by `GET /repos/{owner}/{repo}/pulls/{pull_number}/files` (paginate all pages).
+
+The diff reader checks the PR number and base repository ID and compares the webhook head SHA before loading patches. It checks base and head SHAs again after pagination. If GitHub's file limit or an incomplete response prevents a full file list, the reader reports that outcome. Patches with inconsistent hunk counts or file-level change totals are invalid for inline comments.
 
 Parse hunk headers such as:
 

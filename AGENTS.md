@@ -2,7 +2,7 @@
 
 You are implementing **AI PR Reviewer**, a GitHub App that reviews pull requests using repository-aware context. Read this file first, then read `PRODUCT.md`, the current phase in `ROADMAP.md`, and only the design documents required for that phase.
 
-**Current phase:** P1 — GitHub login, App installation, webhooks, and outbox. Read `GITHUB_INTEGRATION.md`, `SECURITY.md` §2–3, and `DATABASE.md` §2–3, §7 before implementing. Update this line when a phase is completed.
+**Current phase:** P2 — Diff-only baseline review. Read `ARCHITECTURE.md` §5.3, §6–8, `DATABASE.md` §5 and §7, `GITHUB_INTEGRATION.md` §6–8, and `REVIEW_ENGINE.md` §2 and §5 before implementing. Update this line when a phase is completed.
 
 ## 1. Fixed stack
 
