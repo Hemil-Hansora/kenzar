@@ -62,6 +62,7 @@ If two documents disagree, stop and resolve the conflict; do not silently choose
 
 ## 4. Scope discipline
 
+- For Kenzar frontend design and visual changes, use the repo-local `kenzar-design` skill and its references as the only design source.
 - Implement only the current roadmap phase. Do not pull forward a later phase because it seems convenient.
 - Inspect the existing repository before editing; preserve working behavior unless the task explicitly requests a replacement.
 - Prefer one demonstrable vertical slice over scaffolding empty folders or speculative abstractions.
@@ -124,7 +125,8 @@ After editing:
 2. Run `pnpm typecheck`, `pnpm lint`, and `pnpm test` when available.
 3. Review failure/retry, authorization, resource limits, and log redaction.
 4. Update docs and `.env.example` where appropriate.
-5. Report changed files, commands run, test results, known limitations, and the next smallest task.
+5. After implementing a major feature, workflow, or roadmap phase, append a dated entry to `PROGRESSS.md` with what shipped, what was verified, and any remaining work that affects the milestone. Record corrections in a new entry and preserve earlier entries.
+6. Report changed files, commands run, test results, known limitations, and the next smallest task.
 
 ## 9. Definition of done per task
 

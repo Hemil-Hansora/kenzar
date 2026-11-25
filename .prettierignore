@@ -2,4 +2,5 @@
 # Keep hand-authored spec documents and generated files untouched.
 docs/
 AGENTS.md
+.agents/skills/
 packages/db/drizzle/
