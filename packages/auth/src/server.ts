@@ -24,6 +24,7 @@ export function createAuth(db: Database) {
       : {};
 
   return betterAuth({
+    secret: authEnv.BETTER_AUTH_SECRET,
     baseURL: authEnv.BETTER_AUTH_URL,
     trustedOrigins: [authEnv.WEB_ORIGIN],
     database: drizzleAdapter(db, {
@@ -31,6 +32,7 @@ export function createAuth(db: Database) {
       schema: { user, session, account, verification },
     }),
     socialProviders,
+    account: { encryptOAuthTokens: true },
   });
 }
 

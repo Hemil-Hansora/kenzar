@@ -1,6 +1,8 @@
 import { serve } from "inngest/hono";
+import type { OutboxDispatcher } from "../outbox/dispatcher";
 import { inngest } from "./client";
-import { functions } from "./functions";
+import { createFunctions } from "./functions";
 
-/** Hono middleware exposing GET/POST /api/inngest for the Inngest dev server. */
-export const inngestHandler = serve({ client: inngest, functions });
+export function createInngestHandler(dispatcher: OutboxDispatcher) {
+  return serve({ client: inngest, functions: createFunctions(dispatcher) });
+}

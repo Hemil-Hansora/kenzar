@@ -1,5 +1,8 @@
 "use client";
 
+import { LogIn } from "lucide-react";
+import { StatusMessage } from "@/components/status-message";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 
@@ -12,11 +15,11 @@ export function LoginButton() {
     setError(null);
     const { error: signInError } = await authClient.signIn.social({
       provider: "github",
-      callbackURL: "http://localhost:3001",
+      callbackURL: window.location.origin,
     });
     if (signInError) {
       setError(
-        "GitHub sign-in is not configured yet. Set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in the API .env (see README).",
+        signInError.message ?? "GitHub sign-in failed. Check the GitHub setup in the README.",
       );
       setPending(false);
     }
@@ -24,15 +27,17 @@ export function LoginButton() {
   }
 
   return (
-    <div className="flex flex-col items-start gap-2">
-      <button
-        onClick={signInWithGithub}
-        disabled={pending}
-        className="rounded-md bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-900 hover:bg-white disabled:opacity-50"
-      >
+    <div className="space-y-3">
+      <Button onClick={signInWithGithub} disabled={pending} className="min-h-10 w-full">
+        <LogIn aria-hidden="true" />
         {pending ? "Redirecting…" : "Sign in with GitHub"}
-      </button>
-      {error ? <p className="text-sm text-red-400">{error}</p> : null}
+      </Button>
+      {pending ? (
+        <span role="status" className="sr-only">
+          Redirecting to GitHub…
+        </span>
+      ) : null}
+      {error ? <StatusMessage error>{error}</StatusMessage> : null}
     </div>
   );
 }

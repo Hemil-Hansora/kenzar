@@ -35,7 +35,10 @@ apps/
     server.ts                  Hono application entry
     routes/                    Thin REST route handlers
     auth/                      Better Auth setup and authorization helpers
-    github/                    Octokit client, webhooks, diff parser, publisher, checks
+    github/
+      installation/            GitHub App authorization and repository management
+      webhooks/                Signature verification, delivery deduplication, event routing
+      pull-requests/           GitHub PR reads and diff line mapping
     indexer/                   Git tree fetch, filters, parser, chunker, embeddings, generations
     review/                    Orchestrator, agent, tools, static checks, verifier, reconciliation
     policy/                    Pure publication, blocking, and assessment functions
@@ -63,6 +66,8 @@ Do not import `@repo/auth/server` from the web app; it would pull server
 dependencies into the browser bundle.
 
 Keep policy functions pure: they accept typed data and return decisions without I/O. Domain code stays in `apps/api` until a second app has a concrete need to import it.
+
+Installation callbacks and webhook handlers share repository sync and outbox writes. Each workflow owns its transaction and passes it to the shared writes so repository state and events commit together.
 
 ## 3. Runtime responsibilities
 
@@ -116,10 +121,10 @@ Dispatcher behavior:
 
 1. Best-effort immediate dispatch after a successful domain transaction.
 2. A scheduled Inngest function (`dispatch-outbox`) scans due rows at least once per minute.
-3. Claim due rows using `SELECT … FOR UPDATE SKIP LOCKED` inside a short transaction.
+3. Claim due rows using `SELECT … FOR UPDATE SKIP LOCKED` inside a short transaction. Advance `available_at` to lease the row and increment attempts to fence late completions from expired leases.
 4. Send to Inngest with the row's idempotency key as the event ID.
 5. Mark dispatched only after the enqueue call succeeds.
-6. On failure, increment attempts and set a bounded exponential backoff through `available_at`.
+6. On send failure, set a bounded exponential backoff through `available_at`. A worker crash leaves the row eligible when its lease expires.
 
 The dispatcher is at-least-once. Consumers must check persisted state and be idempotent. Do not describe the outbox as exactly-once delivery; the target is exactly-once _effect_ through idempotency.
 
@@ -129,9 +134,9 @@ The dispatcher is at-least-once. Consumers must check persisted state and be ide
 
 1. Read raw request bytes.
 2. Verify `X-Hub-Signature-256` with HMAC-SHA256 and constant-time comparison before parsing JSON.
-3. Insert `X-GitHub-Delivery` into `webhook_deliveries`; a duplicate delivery returns `200` and stops.
+3. Start a transaction and claim `X-GitHub-Delivery` in `webhook_deliveries`. A completed duplicate returns `200` and stops.
 4. Validate event/action and installation/repository ownership.
-5. In one transaction, update installation/repository/PR metadata and insert the outbox event.
+5. Commit the delivery status, domain writes, and outbox event together so a rolled-back delivery can be retried.
 6. Return `200` promptly. The background worker performs indexing/review work.
 
 ### 5.2 Repository indexing (`index-repo`)
@@ -149,7 +154,7 @@ Detailed parser and chunk rules are in `REPOSITORY_INDEXING.md`.
 
 ### 5.3 Pull request review (`review-pr`)
 
-The event is ID-based, for example `review/requested { pullRequestId, headSha, trigger, reviewId }`.
+The webhook path emits `pr.review.requested { repositoryId, prNumber, headSha, action }`. The review workflow resolves the PR through its owning repository.
 
 1. **Create review:** fetch PR metadata; persist exact base/head SHAs and settings snapshot; create a Check Run in progress.
 2. **Load files:** fetch changed files and patches; parse valid right-side diff lines; create one `review_file_tasks` row per file, including skipped files and reasons.
@@ -196,8 +201,8 @@ No broad cascade from a repository row is allowed to silently erase review histo
 | Function                  | Trigger                     | Responsibility                                    |
 | ------------------------- | --------------------------- | ------------------------------------------------- |
 | `dispatch-outbox`         | Cron, at least every minute | Claim and dispatch pending outbox rows            |
-| `index-repo`              | `repo/index.requested`      | Build and promote an index generation             |
-| `review-pr`               | `review/requested`          | Run the complete pinned-SHA review pipeline       |
+| `index-repo`              | `repository.index.requested`      | Build and promote an index generation             |
+| `review-pr`               | `pr.review.requested`          | Run the complete pinned-SHA review pipeline       |
 | `reassess-review`         | `review/reassess`           | Recompute policy and update the Check Run         |
 | `process-finding-request` | `finding/request.created`   | Explain or regenerate a suggestion asynchronously |
 | `disconnect-repo`         | `repo/disconnect`           | Perform ordered, idempotent deletion              |

@@ -1,8 +1,8 @@
 import { Hono } from "hono";
-import { ok } from "../core/response";
-import type { AppEnv } from "../core/types";
+import { ok } from "../../core/response";
+import type { AppEnv } from "../../core/types";
 import type { RawWebhookHeaders } from "@repo/shared";
-import type { WebhookService } from "./webhook.service";
+import type { WebhookService } from "./processor";
 
 /**
  * Controller layer for GitHub webhook intake. The raw body is read as bytes
@@ -10,7 +10,7 @@ import type { WebhookService } from "./webhook.service";
  * Every verified delivery answers 200 with a small outcome body; error
  * responses are owned by the error-handler middleware.
  */
-export function createWebhookRoutes(service: WebhookService) {
+export function createWebhookRoutes(service: WebhookService, requestDispatch: () => void) {
   const routes = new Hono<AppEnv>();
 
   routes.post("/", async (c) => {
@@ -21,6 +21,7 @@ export function createWebhookRoutes(service: WebhookService) {
       signature256: c.req.header("x-hub-signature-256"),
     };
     const outcome = await service.processWebhook(headers, rawBody);
+    if (outcome.status === "processed" && outcome.enqueued) requestDispatch();
     return ok(c, outcome);
   });
 

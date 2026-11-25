@@ -13,4 +13,12 @@ export const inngest = new Inngest({
   id: "kenzar",
   name: "Kenzar AI PR Reviewer",
   signingKey: inngestEnv.INNGEST_SIGNING_KEY,
+  eventKey: inngestEnv.INNGEST_EVENT_KEY,
+  fetch: (input, init) => {
+    const timeout = AbortSignal.timeout(5_000);
+    return fetch(input, {
+      ...init,
+      signal: init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
+    });
+  },
 });

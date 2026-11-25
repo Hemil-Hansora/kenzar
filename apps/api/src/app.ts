@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
 import { cors } from "hono/cors";
 import { timeout } from "hono/timeout";
+import { bodyLimit } from "hono/body-limit";
 import type { Database } from "@repo/db";
 import { sql } from "@repo/db";
 import { authEnv } from "@repo/env";
@@ -11,13 +12,16 @@ import { handleError } from "./middleware/error-handler";
 import { ok } from "./core/response";
 import { ERROR_CODES } from "@repo/shared";
 import type { AppEnv } from "./core/types";
-import { DrizzleUsersRepository } from "./modules/users/users.repository";
-import { UsersService } from "./modules/users/users.service";
-import { createUsersRoutes } from "./modules/users/users.routes";
-import { DrizzleWebhookRepository } from "./github/webhook.repository";
-import { WebhookService } from "./github/webhook.service";
-import { createWebhookRoutes } from "./github/webhook.routes";
-import { inngestHandler } from "./inngest/serve";
+import { DrizzleWebhookRepository } from "./github/webhooks/repository";
+import { WebhookService } from "./github/webhooks/processor";
+import { createWebhookRoutes } from "./github/webhooks/routes";
+import { createInngestHandler } from "./inngest/serve";
+import { inngest } from "./inngest/client";
+import { OutboxDispatcher } from "./outbox/dispatcher";
+import { createGitHubInstallationClient } from "./github/installation/client";
+import { createInstallationRoutes } from "./github/installation/routes";
+import { InstallationRepository } from "./github/installation/repository";
+import { logger } from "./core/logger";
 import { createAuth } from "@repo/auth/server";
 import { githubEnv } from "@repo/env";
 
@@ -50,25 +54,57 @@ export function createApp(deps: AppDeps) {
     }
   });
 
-  // Module wiring. Adding a module = new folder in modules/ + one line here.
-  const usersService = new UsersService(new DrizzleUsersRepository(deps.db));
-  const apiV1 = new Hono<AppEnv>();
-  apiV1.route("/users", createUsersRoutes(usersService));
-  app.route("/api/v1", apiV1);
+  const auth = createAuth(deps.db);
+  const dispatcher = new OutboxDispatcher(deps.db, (event) => inngest.send(event));
+  let dispatchInProgress = false;
+  const requestDispatch = () => {
+    if (dispatchInProgress) return;
+    dispatchInProgress = true;
+    void dispatcher
+      .dispatchBatch()
+      .catch(() => logger.error("Immediate outbox dispatch failed; scheduled dispatch will retry"))
+      .finally(() => {
+        dispatchInProgress = false;
+      });
+  };
 
-  // GitHub webhook intake: raw-body HMAC, delivery dedupe, allowlist routing.
-  // Needs the raw body, so it stays outside the JSON-parsing /api/v1 group.
+  const {
+    GITHUB_APP_ID,
+    GITHUB_APP_CLIENT_ID,
+    GITHUB_APP_CLIENT_SECRET,
+    GITHUB_APP_PRIVATE_KEY_PATH,
+  } = githubEnv;
+  const github =
+    GITHUB_APP_ID && GITHUB_APP_CLIENT_ID && GITHUB_APP_CLIENT_SECRET && GITHUB_APP_PRIVATE_KEY_PATH
+      ? createGitHubInstallationClient({
+          appId: GITHUB_APP_ID,
+          clientId: GITHUB_APP_CLIENT_ID,
+          clientSecret: GITHUB_APP_CLIENT_SECRET,
+          privateKeyPath: GITHUB_APP_PRIVATE_KEY_PATH,
+          callbackUrl: new URL("/api/v1/github/callback", authEnv.BETTER_AUTH_URL).toString(),
+        })
+      : undefined;
+  app.route(
+    "/api/v1",
+    createInstallationRoutes({
+      getSession: (headers) => auth.api.getSession({ headers }),
+      repository: new InstallationRepository(deps.db),
+      github,
+      secret: authEnv.BETTER_AUTH_SECRET,
+      apiUrl: authEnv.BETTER_AUTH_URL,
+      webOrigin: authEnv.WEB_ORIGIN,
+      afterConnect: requestDispatch,
+    }),
+  );
+
+  // GitHub's payload cap is 25 MB. Bound the body before reading it as bytes.
+  app.use("/api/webhooks/github", bodyLimit({ maxSize: 25 * 1024 * 1024 }));
   const webhookService = new WebhookService(
     new DrizzleWebhookRepository(deps.db),
     githubEnv.GITHUB_WEBHOOK_SECRET,
   );
-  app.route("/api/webhooks/github", createWebhookRoutes(webhookService));
-
-  // Inngest durable-function endpoint (GET + POST), outside /api/v1.
-  app.use("/api/inngest", inngestHandler);
-
-  // Better Auth identity endpoints (session, OAuth, callback).
-  const auth = createAuth(deps.db);
+  app.route("/api/webhooks/github", createWebhookRoutes(webhookService, requestDispatch));
+  app.use("/api/inngest", createInngestHandler(dispatcher));
   app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
   app.notFound((c) =>

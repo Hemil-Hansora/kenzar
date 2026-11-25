@@ -9,7 +9,9 @@ import { parseEnv } from "./parse";
  */
 export const githubEnvSchema = z.object({
   GITHUB_WEBHOOK_SECRET: z.string().min(16, "must be at least 16 characters"),
-  GITHUB_APP_ID: z.string().min(1).optional(),
+  GITHUB_APP_ID: z.string().regex(/^\d+$/).optional(),
+  GITHUB_APP_CLIENT_ID: z.string().min(1).optional(),
+  GITHUB_APP_CLIENT_SECRET: z.string().min(1).optional(),
   GITHUB_APP_PRIVATE_KEY_PATH: z.string().min(1).optional(),
 });
 

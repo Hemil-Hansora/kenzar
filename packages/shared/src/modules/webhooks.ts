@@ -53,7 +53,10 @@ const repositoryIdentitySchema = z.object({
   default_branch: z.string().min(1).default("main"),
 });
 
-const pushRepositorySchema = repositoryIdentitySchema.omit({ name: true, private: true });
+const shaSchema = z.string().regex(/^[0-9a-f]{40}$/i);
+const pushRepositorySchema = repositoryIdentitySchema.omit({ name: true, private: true }).extend({
+  default_branch: z.string().min(1),
+});
 
 /** `installation` event: metadata only; owner linking happens in the callback. */
 export const installationEventSchema = installationIdSchema.extend({
@@ -66,7 +69,14 @@ export const installationEventSchema = installationIdSchema.extend({
 /** `installation_repositories` event: selected/deselected repositories. */
 export const installationRepositoriesEventSchema = installationIdSchema.extend({
   action: z.enum(["added", "removed"]),
-  repositories_added: z.array(repositoryIdentitySchema).default([]),
+  repositories_added: z
+    .array(
+      repositoryIdentitySchema.extend({
+        default_branch: z.string().min(1).optional(),
+      }),
+    )
+    .default([]),
+  sender: z.object({ id: z.number().int().positive() }).optional(),
   repositories_removed: z
     .array(repositoryIdentitySchema.omit({ default_branch: true }))
     .default([]),
@@ -78,7 +88,7 @@ export const pullRequestEventSchema = installationIdSchema.extend({
   number: z.number().int().positive(),
   pull_request: z.object({
     draft: z.boolean(),
-    head: z.object({ sha: z.string().min(40).max(40) }),
+    head: z.object({ sha: shaSchema }),
   }),
   repository: repositoryIdentitySchema,
 });
@@ -86,7 +96,8 @@ export const pullRequestEventSchema = installationIdSchema.extend({
 /** `push` event: only pushes to the default branch cause index refreshes. */
 export const pushEventSchema = z.object({
   ref: z.string().min(1),
-  after: z.string().min(40).max(40),
+  after: shaSchema,
+  deleted: z.boolean().optional(),
   repository: pushRepositorySchema,
 });
 

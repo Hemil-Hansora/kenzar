@@ -262,7 +262,7 @@ Do not store the full webhook body by default.
 - `status`: `pending`, `dispatched`, `failed`.
 - `attempts`, `last_error`, `available_at`, `dispatched_at`, `created_at`.
 
-Use an index on `(status, available_at)` for due-row claims. Claim rows with `FOR UPDATE SKIP LOCKED`.
+Use an index on `(status, available_at)` for due-row claims. Claim rows with `FOR UPDATE SKIP LOCKED`, move `available_at` forward as a delivery lease, and use `attempts` to fence writes from an expired claim.
 
 ## 8. Deferred table: `review_diagrams` (P11 only)
 

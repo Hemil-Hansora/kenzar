@@ -1,9 +1,9 @@
 # Kenzar — AI PR Reviewer
 
 A GitHub App that reviews pull requests with repository-aware context. This
-repository currently contains the **API foundation**: a production-grade Hono
-REST API in a pnpm + Turborepo monorepo, with a modular backend pattern
-(DTO → routes → service → repository).
+repository currently contains the **P1 integration**: GitHub sign-in, App
+installation and repository management, webhook intake, and durable outbox
+dispatch. See [project progress](PROGRESSS.md) for the latest verification.
 
 For the product specification, see [`docs/`](docs/README.md).
 
@@ -46,26 +46,20 @@ cp .env.example .env      # .env lives at the REPO ROOT — never apps/api/
 pnpm db:migrate
 
 pnpm dev            # API on http://localhost:3000, web on http://localhost:3001
-pnpm inngest:dev    # optional: Inngest dev server on http://localhost:8288
-                    # (discovers the SDK automatically; UI shows the p0-noop fn)
+pnpm inngest:dev    # Inngest dev server on http://localhost:8288
+                    # (discovers /api/inngest and registers dispatch-outbox)
 ```
 
 ### GitHub setup (P1)
 
-Login and repository access are **two separate GitHub registrations**.
+**1. GitHub OAuth App for dashboard login**
 
-**1. GitHub OAuth App — dashboard login** (needed now)
+Register an [OAuth App](https://github.com/settings/developers) with homepage
+`http://localhost:3001` and callback `http://localhost:3000/api/auth/callback/github`.
+Set its Client ID and secret as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`
+in the root `.env`.
 
-1. Go to <https://github.com/settings/developers> → **New OAuth App**.
-2. Application name: anything (e.g. `Kenzar Local`).
-3. Homepage URL: `http://localhost:3001`
-4. Authorization callback URL (exact): `http://localhost:3000/api/auth/callback/github`
-5. After registering, copy the **Client ID** and **Generate a new client secret**.
-6. Put both in the root `.env`:
-   `GITHUB_CLIENT_ID=...` / `GITHUB_CLIENT_SECRET=...`, restart `pnpm dev`,
-   open `http://localhost:3001`, and sign in.
-
-**2. GitHub App — repository access** (needed for the install flow, next slice)
+**2. GitHub App for repository access**
 
 1. Go to <https://github.com/settings/apps> → **New GitHub App**.
 2. GitHub App name must be globally unique (e.g. `hemil-kenzar-reviewer`).
@@ -77,14 +71,33 @@ Login and repository access are **two separate GitHub registrations**.
 5. **Permissions** (least privilege, per `docs/GITHUB_INTEGRATION.md` §2):
    Repository permissions — Metadata: Read-only, Contents: Read-only,
    Pull requests: Read and write, Checks: Read and write. Issues: none.
-   Subscribe to events: **Pull request**, **Push**.
+   Subscribe to **Pull request** and **Push**.
 6. Where can this App be installed: `Only on this account` (recommended for
    a test app).
-7. After creation: note the **App ID**, and **Generate a private key**
-   (downloads a `.pem`) — these become `GITHUB_APP_ID` and
-   `GITHUB_APP_PRIVATE_KEY` in `.env` when the install flow lands.
-8. Use a dedicated test GitHub App and test repositories for development
-   (`docs/ARCHITECTURE.md` §9).
+7. Under **Post installation**, use `http://localhost:3000/api/v1/github/setup`
+   as the Setup URL and enable **Redirect on update**. Under **Identifying and
+   authorizing users**, add `http://localhost:3000/api/v1/github/callback` as a
+   Callback URL. Leave **Request user authorization (OAuth) during installation**
+   off. The setup handler starts the authorization step to verify the GitHub
+   identity and installation access.
+8. Set `GITHUB_APP_ID`, `GITHUB_APP_CLIENT_ID`, and `GITHUB_APP_CLIENT_SECRET` in
+   the root `.env`. Set `GITHUB_APP_PRIVATE_KEY_PATH` to an absolute path or a
+   path relative to the repository root. Restart the API after editing `.env`.
+   GitHub supplies the App slug from its registered metadata.
+9. Sign in to the dashboard, select **Connect GitHub App**, choose a dedicated
+   test repository, and authorize the GitHub App using the same GitHub account.
+   The repository will appear in the dashboard, where you can enable reviews.
+   If the App is already installed, use **Link existing installation** to link
+   the single installation available to your GitHub account. If GitHub returns
+   multiple installations, use **Connect GitHub App** to select one.
+   Organization repositories require administrator access for the linked GitHub user.
+   Start the connection from the dashboard again to resync organization additions
+   made by another user.
+
+If the API uses a different base URL from the local default, set
+`NEXT_PUBLIC_API_URL` in the web build environment and update `BETTER_AUTH_URL`,
+`WEB_ORIGIN`, and the GitHub redirect settings to match. Session cookies require
+the API and dashboard to use the same site.
 
 Sessions are stored by Better Auth in the `user`/`session`/`account`/
 `verification` tables it generates (do not hand-edit those tables).
@@ -103,7 +116,7 @@ Install hooks with `pnpm install` (the `prepare` script runs husky).
 
 | Command                             | Purpose                                          |
 | ----------------------------------- | ------------------------------------------------ |
-| `pnpm dev`                          | run API in watch mode                            |
+| `pnpm dev`                          | run the API and dashboard in dev mode            |
 | `pnpm build`                        | build all workspaces                             |
 | `pnpm typecheck`                    | strict TypeScript across the repo                |
 | `pnpm lint`                         | oxlint                                           |
@@ -175,15 +188,11 @@ A module is one folder in `apps/api/src/modules/<name>/` plus one wiring line:
 
 ## Notes and current scope
 
-- The `users` module is a **reference module** exercising the pattern above.
-  It is **not** the Better Auth identity table; when P1 (GitHub login) lands,
-  Better Auth owns the real `user` table and this module is expected to be
-  removed or repurposed.
+- The `users` module is retained as an unmounted reference for the backend
+  pattern. Better Auth owns the application identity tables.
+- Run the database-backed P1 tests with a migrated, isolated database using
+  `KENZAR_TEST_DATABASE_URL=<url> pnpm --filter @repo/api test`.
 - Lint/format use **oxlint + oxfmt** (not ESLint/Prettier). Hand-authored
   spec documents (`docs/`, `AGENTS.md`) and generated files
   (`packages/db/drizzle/`) are excluded from formatting via
   `.prettierignore` (which oxfmt reads).
-- Remaining P0 roadmap items (see `docs/ROADMAP.md`): `apps/web` Next.js
-  skeleton, a checked-in Docker Compose file for Postgres+pgvector, the
-  Inngest dev-server hookup, and migrations for the real domain tables
-  (installations, repositories, settings, webhook deliveries, outbox).

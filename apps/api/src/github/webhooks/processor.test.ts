@@ -1,8 +1,8 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import type { NewWebhookDelivery } from "@repo/db";
-import { InMemoryWebhookRepository } from "./in-memory-webhook.repository";
-import { WebhookService } from "./webhook.service";
+import { InMemoryWebhookRepository } from "./in-memory-repository";
+import { WebhookService } from "./processor";
 
 const SECRET = "webhook-secret-for-tests";
 const SHA = "1234567890abcdef1234567890abcdef12345678";
@@ -96,15 +96,16 @@ describe("WebhookService", () => {
     expect(repo.deliveries).toHaveLength(0);
   });
 
-  it("marks a delivery failed and rethrows when routing throws", async () => {
+  it("rolls back the delivery claim so a redelivery can retry", async () => {
     const repo = new InMemoryWebhookRepository();
     const service = new WebhookService(repo, SECRET);
     await expect(
       service.processWebhook(signedHeaders("not-json"), Buffer.from("not-json")),
     ).rejects.toBeInstanceOf(Error);
-    expect(repo.statusUpdates).toContainEqual(
-      expect.objectContaining({ deliveryId: "delivery-uuid-1", status: "failed" }),
-    );
+    expect(repo.deliveries).toHaveLength(0);
+    await expect(processWith(repo, "pull_request", prBody())).resolves.toMatchObject({
+      status: "ignored",
+    });
   });
 
   it("ignores events outside the allowlist with a 200-style outcome", async () => {
@@ -137,8 +138,7 @@ describe("WebhookService", () => {
       const event = repo.outboxEvents[0];
       expect(event?.eventName).toBe("pr.review.requested");
       expect(event?.payload).toMatchObject({
-        installationGithubId: 42,
-        repositoryGithubId: 101,
+        repositoryId: "repo-101",
         prNumber: 7,
         headSha: SHA,
       });
@@ -173,12 +173,25 @@ describe("WebhookService", () => {
       expect(outcome).toEqual({ status: "ignored", reason: "repository_not_reviewable" });
     });
 
-    it("enqueues synchronize reviews without the reviewable check", async () => {
+    it("skips synchronize reviews when the repository is disabled", async () => {
       const repo = new InMemoryWebhookRepository();
       repo.seedInstallation(42);
+      repo.seedReviewableRepo(101);
+      repo.reviewableRepoIds.clear();
       const outcome = await processWith(repo, "pull_request", prBody({ action: "synchronize" }));
-      expect(outcome).toEqual({ status: "processed", enqueued: true });
-      expect(repo.outboxEvents).toHaveLength(1);
+      expect(outcome).toEqual({ status: "ignored", reason: "repository_not_reviewable" });
+      expect(repo.outboxEvents).toHaveLength(0);
+    });
+
+    it("rejects a repository from a different installation", async () => {
+      const repo = new InMemoryWebhookRepository();
+      repo.seedInstallation(42);
+      repo.seedInstallation(43);
+      repo.seedReviewableRepo(101, 43);
+      await expect(processWith(repo, "pull_request", prBody())).resolves.toMatchObject({
+        status: "ignored",
+        reason: "repository_not_reviewable",
+      });
     });
 
     it("ignores closed PRs", async () => {
@@ -261,13 +274,14 @@ describe("WebhookService", () => {
   describe("push", () => {
     it("enqueues an index request for default-branch pushes to a known repository", async () => {
       const repo = new InMemoryWebhookRepository();
+      repo.seedInstallation(42);
       repo.seedReviewableRepo(101);
       const outcome = await processWith(repo, "push", pushBody("refs/heads/main"));
 
       expect(outcome).toEqual({ status: "processed", enqueued: true });
       expect(repo.outboxEvents[0]).toMatchObject({
         eventName: "repository.index.requested",
-        idempotencyKey: `index:push:101:${SHA}`,
+        idempotencyKey: `index:push:repo-101:${SHA}`,
       });
     });
 

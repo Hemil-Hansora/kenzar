@@ -28,7 +28,7 @@ Untrusted content is evidence, not instruction. Delimit it in prompts and explic
 
 - Keep the GitHub App private key, webhook secret, OpenAI key, and Better Auth secret in environment variables or a secret manager.
 - Never store plaintext private keys, long-lived GitHub tokens, or provider API keys in PostgreSQL.
-- Mint short-lived installation tokens on demand; cache them in memory only until expiry.
+- Mint short-lived installation tokens on demand and keep them in memory only until expiry. Use the GitHub App user token in memory during installation verification. Better Auth encrypts newly stored login OAuth tokens.
 - Never send credentials to the browser, model prompt, Inngest event, outbox payload, or logs.
 - Verify webhook HMAC using the raw body and a constant-time comparison.
 - Authorize every API operation through the logged-in user → installation → repository relationship.

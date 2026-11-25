@@ -8,7 +8,8 @@ GitHub OAuth login and GitHub App installation are separate flows:
 
 - OAuth establishes the user's identity for the dashboard.
 - The GitHub App installation grants repository permissions to the backend.
-- The installation callback links the selected GitHub installation to the authenticated owner.
+- The setup URL checks state bound to the dashboard session. A separate GitHub App OAuth callback uses PKCE and a short-lived in-memory user token to verify that the selected installation belongs to this App and that the GitHub identity matches the dashboard account. Personal installations must belong to that account. Organization repositories require explicit administrator access. The callback persists the linked installation and verified repository selection in one transaction.
+- If GitHub already has an installation, the dashboard can start authorization directly. The callback links the single installation returned for the verified GitHub user. If GitHub returns several, the owner selects one through the install flow.
 
 Do not store installation access tokens. Mint short-lived tokens when a backend operation needs one and cache only in memory for their remaining lifetime.
 
@@ -34,7 +35,7 @@ Subscribe only to events consumed by the current implementation.
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | `installation.created`                           | Link installation through the authenticated install callback, upsert metadata, sync selected repositories, enqueue indexing |
 | `installation.suspend` / `unsuspend` / `deleted` | Update installation status; stop new work while suspended/deleted                                                           |
-| `installation_repositories.added`                | Upsert repository metadata, create settings defaults, enqueue index                                                         |
+| `installation_repositories.added`                | Upsert repository metadata, create settings defaults, enqueue index. Organization additions by other users require a fresh owner sync.                                                         |
 | `installation_repositories.removed`              | Start disconnect handling for removed repositories                                                                          |
 | `pull_request.opened`                            | If enabled, auto-review is on, and not draft, enqueue review                                                                |
 | `pull_request.reopened`                          | Same checks; enqueue latest head                                                                                            |
@@ -52,10 +53,10 @@ Ignore webhook events authored by the App's own bot where applicable. The `/revi
 2. Compute HMAC-SHA256 using the webhook secret and compare to `X-Hub-Signature-256` using a constant-time comparison.
 3. Reject missing/invalid signatures with `401`.
 4. Read `X-GitHub-Delivery`, event name, action, installation ID, and repository ID.
-5. Insert the delivery ID into `webhook_deliveries` under a unique key.
-6. If the delivery already exists, return `200` without enqueuing a duplicate effect.
+5. In a transaction, claim the delivery ID in `webhook_deliveries` under a unique key.
+6. If the delivery was processed or ignored, return `200` without enqueuing a duplicate effect.
 7. Validate event/action against an allowlist and resolve the installation/repository from persisted ownership data.
-8. Persist state changes and the relevant outbox event in one transaction.
+8. Commit the delivery status, domain changes, and relevant outbox event in the same transaction. A transient failure rolls back the claim for redelivery.
 9. Return promptly. No model call, tree traversal, embedding, or review work runs inside the webhook request.
 
 Do not store full webhook payloads by default. Retain only fields needed for deduplication, routing, troubleshooting, and audit.

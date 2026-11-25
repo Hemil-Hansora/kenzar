@@ -1,1 +1,116 @@
 @import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#f7f5f3, #191917);
+  --foreground: light-dark(#171714, #eeece7);
+  --card: light-dark(#ffffff, #22221f);
+  --muted: light-dark(#eeebe6, #292923);
+  --muted-foreground: light-dark(#6a6559, #aaa69a);
+  --border: light-dark(#dcd8cf, #393832);
+  --input: light-dark(#918a7d, #777469);
+  --primary: light-dark(#171714, #eeece7);
+  --primary-foreground: light-dark(#ffffff, #191917);
+  --secondary: light-dark(#e7e3dc, #33332d);
+  --secondary-foreground: light-dark(#171714, #eeece7);
+  --accent: light-dark(#eeebe6, #292923);
+  --accent-foreground: light-dark(#171714, #eeece7);
+  --ring: light-dark(#6a6559, #e0c99d);
+  --destructive: light-dark(#a33318, #ff9b82);
+  --destructive-foreground: light-dark(#ffffff, #191917);
+  --success: light-dark(#3e6b15, #a4cc80);
+  --success-bg: light-dark(#edf3e6, #26351f);
+  --warning: light-dark(#755700, #ffdd33);
+  --warning-bg: light-dark(#fff0a6, #3b341b);
+  --danger: light-dark(#a33318, #ff9b82);
+  --danger-bg: light-dark(#fbe9e3, #3c2924);
+  --suggestion: light-dark(#79428b, #d5a6e3);
+  --suggestion-bg: light-dark(#f3e5f7, #392b40);
+  --info: light-dark(#075c88, #8dd4fa);
+  --info-bg: light-dark(#e2f2fb, #203540);
+  --diff-add: light-dark(#edf3e6, #26351f);
+  --diff-remove: light-dark(#fbe9e3, #3c2924);
+  --card-foreground: light-dark(#171714, #eeece7);
+  --popover: light-dark(#ffffff, #22221f);
+  --popover-foreground: light-dark(#171714, #eeece7);
+  --sidebar: light-dark(#f7f5f3, #191917);
+  --sidebar-foreground: light-dark(#171714, #eeece7);
+  --sidebar-primary: light-dark(#171714, #eeece7);
+  --sidebar-primary-foreground: light-dark(#ffffff, #191917);
+  --sidebar-accent: light-dark(#e7e3dc, #33332d);
+  --sidebar-accent-foreground: light-dark(#171714, #eeece7);
+  --sidebar-border: light-dark(#dcd8cf, #393832);
+  --sidebar-ring: light-dark(#6a6559, #e0c99d);
+  --chart-1: light-dark(#171714, #eeece7);
+  --chart-2: light-dark(#6a6559, #aaa69a);
+  --chart-3: light-dark(#3e6b15, #a4cc80);
+  --chart-4: light-dark(#755700, #ffdd33);
+  --chart-5: light-dark(#a33318, #ff9b82);
+  --radius: 4px;
+  --settings-max-width: 1120px;
+  --sidebar-width: 210px;
+  --sidebar-collapsed-width: 60px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-suggestion: var(--suggestion);
+  --color-suggestion-bg: var(--suggestion-bg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-diff-add: var(--diff-add);
+  --color-diff-remove: var(--diff-remove);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --radius-sm: 2px;
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
