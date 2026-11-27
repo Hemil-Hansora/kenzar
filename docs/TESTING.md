@@ -103,6 +103,8 @@ Use a dry-run mode so nothing is posted to GitHub. Keep models, prompts, tempera
 
 A predicted finding matches an expected finding when path/category match and the line ranges overlap within the configured tolerance (initially ±3 lines). Use a one-to-one matching algorithm so one prediction cannot satisfy multiple expected issues.
 
+Run the P3 dry run with `pnpm eval --mode baseline`. The [evaluation guide](../evals/README.md) documents the fixture pins, versioned scorer, measured baseline, and how to read partial results.
+
 Report:
 
 - Precision and recall overall and by category/severity.

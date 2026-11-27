@@ -65,6 +65,8 @@ The phase order intentionally establishes a diff-only baseline and evaluation ha
 
 **Exit criteria:** baseline run is reproducible; result table is committed; known false positives and missed cases are documented.
 
+**Recorded baseline:** [P3 results](../evals/results/p3-baseline/report.md) and [reproduction command](../evals/README.md).
+
 ## P4 — Tree-sitter indexing and immutable generations
 
 **Read:** `ARCHITECTURE.md` §5.2; `DATABASE.md` §4 and §9–10; `REPOSITORY_INDEXING.md` §1–7.

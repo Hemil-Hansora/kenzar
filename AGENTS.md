@@ -2,7 +2,7 @@
 
 You are implementing **AI PR Reviewer**, a GitHub App that reviews pull requests using repository-aware context. Read this file first, then read `PRODUCT.md`, the current phase in `ROADMAP.md`, and only the design documents required for that phase.
 
-**Current phase:** P3 — Evaluation harness and baseline numbers. Read `REVIEW_ENGINE.md` §13 and `TESTING.md` §5–6 before implementing. Update this line when a phase is completed.
+**Current phase:** P4 — Tree-sitter indexing and immutable generations. Read `ARCHITECTURE.md` §5.2, `DATABASE.md` §4 and §9–10, and `REPOSITORY_INDEXING.md` §1–7 before implementing. Update this line when a phase is completed.
 
 ## 1. Fixed stack
 

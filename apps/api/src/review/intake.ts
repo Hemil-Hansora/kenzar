@@ -17,9 +17,8 @@ import { reviewSettingsSnapshotSchema, type ReviewRequest } from "@repo/shared";
 import type { GitHubInstallationClient } from "../github/installation/client";
 import { readPullRequestDiff } from "../github/pull-requests/read-diff";
 import { BASELINE_POLICY_VERSION } from "../policy/baseline";
+import { BASELINE_PROMPT_VERSION } from "./baseline";
 import { planFiles } from "./eligibility";
-
-const BASELINE_PROMPT_VERSION = "baseline-v1";
 
 export function reviewableRepository(
   db: Database | DatabaseTransaction,

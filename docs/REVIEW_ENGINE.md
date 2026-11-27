@@ -409,11 +409,11 @@ Run the same cases and same model configuration through:
 - `agent`: bounded tool loop, no LLM verification.
 - `agent+verify`: full configured pipeline.
 
-Dry-run mode replaces GitHub publication with JSON result artifacts. Record model names, prompt versions, parser/chunker versions, and retrieval settings for each run. Use temperature 0 where supported and practical.
+Dry-run mode replaces GitHub publication with JSON and Markdown result artifacts. P3 runs the diff-only model directly on saved fixture patches and scores validated candidates before publication policy. Record model names and prompt versions for every run, plus parser/chunker versions and retrieval settings when those stages run. The P3 command uses temperature 0.
 
 ### Scoring
 
-A produced finding matches an expected finding when path and category match and line ranges overlap within a small tolerance (initially ±3 lines). Calculate precision/recall using a documented one-to-one matching algorithm; do not allow one produced finding to match multiple expected defects.
+A produced finding matches an expected finding when path and category match and the two line ranges are no more than three lines apart. The scorer pairs as many findings as possible, with each prediction and each label used at most once. It considers shorter gaps first, then equal severity, then label order. An earlier match can move to another label to make room for a prediction with fewer choices. Severity and cross-file labels are used for reporting.
 
 Report:
 

@@ -11,18 +11,26 @@ type ParsedPatch = Extract<FilePatch, { status: "parsed" }>;
 type Settings = z.output<typeof reviewSettingsSnapshotSchema>;
 type Input = { path: string; diff: ParsedPatch; settings: Settings };
 
-export function validateFindings(input: Input, submission: unknown) {
+export const BASELINE_PROMPT_VERSION = "baseline-v1";
+
+function validateSubmission(input: Input, submission: unknown) {
   const parsed = findingSubmissionSchema.safeParse(submission);
   if (!parsed.success) return undefined;
 
+  const validation = {
+    submitted: parsed.data.findings.length,
+    validLocations: 0,
+    traceableEvidence: 0,
+    duplicates: 0,
+  };
   const unique = new Set<string>();
-  return parsed.data.findings.filter((finding) => {
+  const candidates = parsed.data.findings.filter((finding) => {
     if (
       finding.path !== input.path ||
-      !input.settings.enabledCategories.includes(finding.category) ||
       !isChangedRightRange(input.diff, finding.line, finding.endLine ?? finding.line)
     )
       return false;
+    validation.validLocations++;
 
     const hunk = input.diff.hunks.find((candidate) => candidate.changedLines.has(finding.line))!;
     let rightLine = hunk.newStart;
@@ -40,6 +48,8 @@ export function validateFindings(input: Input, submission: unknown) {
         );
       });
     if (!evidenceMatches) return false;
+    validation.traceableEvidence++;
+    if (!input.settings.enabledCategories.includes(finding.category)) return false;
 
     const title = finding.title.toLowerCase().replace(/\s+/g, " ");
     const key = JSON.stringify([
@@ -48,10 +58,18 @@ export function validateFindings(input: Input, submission: unknown) {
       finding.category,
       title,
     ]);
-    if (unique.has(key)) return false;
+    if (unique.has(key)) {
+      validation.duplicates++;
+      return false;
+    }
     unique.add(key);
     return true;
   });
+  return { candidates, validation };
+}
+
+export function validateFindings(input: Input, submission: unknown) {
+  return validateSubmission(input, submission)?.candidates;
 }
 
 export type BaselineModel = {
@@ -60,6 +78,8 @@ export type BaselineModel = {
     candidates: FindingCandidate[] | undefined;
     inputTokens: number | undefined;
     outputTokens: number | undefined;
+    responseModel?: string;
+    validation?: NonNullable<ReturnType<typeof validateSubmission>>["validation"];
   }>;
 };
 
@@ -69,10 +89,12 @@ export function createBaselineModel(
     timeoutMs,
     maxOutputTokens,
     apiMode,
+    temperature,
   }: {
     timeoutMs: number;
     maxOutputTokens: number;
     apiMode: "chat" | "responses";
+    temperature?: number | undefined;
   },
 ): BaselineModel {
   return {
@@ -110,14 +132,18 @@ export function createBaselineModel(
         stopWhen: stepCountIs(1),
         maxRetries: 0,
         maxOutputTokens,
+        temperature,
         abortSignal: AbortSignal.timeout(timeoutMs),
       });
       const [submission] = result.toolCalls;
+      const validated =
+        result.toolCalls.length === 1 && submission?.toolName === "report_finding"
+          ? validateSubmission(input, submission.input)
+          : undefined;
       return {
-        candidates:
-          result.toolCalls.length === 1 && submission?.toolName === "report_finding"
-            ? validateFindings(input, submission.input)
-            : undefined,
+        candidates: validated?.candidates,
+        validation: validated?.validation,
+        responseModel: result.response.modelId,
         inputTokens: result.usage.inputTokens,
         outputTokens: result.usage.outputTokens,
       };

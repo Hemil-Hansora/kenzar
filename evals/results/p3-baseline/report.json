@@ -1,0 +1,890 @@
+{
+  "mode": "baseline",
+  "publication": "dry-run",
+  "startedAt": "2026-11-27T20:42:22.827Z",
+  "model": "openai/gpt-4o-mini",
+  "gateway": "api.meshapi.ai",
+  "options": {
+    "apiMode": "chat",
+    "maxOutputTokens": 2000,
+    "timeoutMs": 20000,
+    "temperature": 0
+  },
+  "tokenBudget": 400000,
+  "promptVersion": "baseline-v1",
+  "caseSetVersion": "p3-v1",
+  "caseSetSha256": "c8350ff777094584c46d87483aca957a52ff42262ddf3d41256990bea939a2c7",
+  "scoringVersion": "one-to-one-v1",
+  "lineTolerance": 3,
+  "ratesUsdPerMillion": {
+    "inputPerMillion": 0.15,
+    "outputPerMillion": 0.6
+  },
+  "summary": {
+    "cases": 16,
+    "completeCases": 16,
+    "matched": 5,
+    "missed": 7,
+    "unexpected": 2,
+    "precision": 0.7142857142857143,
+    "recall": 0.4166666666666667,
+    "byCategory": {
+      "bug": {
+        "precision": 0.7142857142857143,
+        "recall": 0.5,
+        "predicted": 7,
+        "expected": 10
+      },
+      "security": {
+        "precision": null,
+        "recall": 0,
+        "predicted": 0,
+        "expected": 1
+      },
+      "performance": {
+        "precision": null,
+        "recall": 0,
+        "predicted": 0,
+        "expected": 1
+      },
+      "maintainability": {
+        "precision": null,
+        "recall": null,
+        "predicted": 0,
+        "expected": 0
+      },
+      "testing": {
+        "precision": null,
+        "recall": null,
+        "predicted": 0,
+        "expected": 0
+      }
+    },
+    "bySeverity": {
+      "low": {
+        "precision": null,
+        "recall": null,
+        "predicted": 0,
+        "expected": 0
+      },
+      "medium": {
+        "precision": 0.6,
+        "recall": 0.45454545454545453,
+        "predicted": 5,
+        "expected": 11
+      },
+      "high": {
+        "precision": 1,
+        "recall": 0,
+        "predicted": 2,
+        "expected": 1
+      },
+      "critical": {
+        "precision": null,
+        "recall": null,
+        "predicted": 0,
+        "expected": 0
+      }
+    },
+    "crossFileRecall": 1,
+    "cleanFindings": 1,
+    "cleanFalsePositiveRate": 0.3333333333333333,
+    "forbiddenPathFindings": 2,
+    "submitted": 23,
+    "rejected": 16,
+    "locationValidity": 0.34782608695652173,
+    "evidenceTraceability": 0.30434782608695654,
+    "duplicateRate": 0,
+    "modelCalls": 19,
+    "meteredCalls": 19,
+    "tokens": 11293,
+    "tokensPerCase": 705.8125,
+    "p50Ms": 1959,
+    "p95Ms": 13782,
+    "costPerCaseUsd": 0.00017311874999999998
+  },
+  "cases": [
+    {
+      "id": "const-reassignment",
+      "kind": "planted",
+      "repo": "kenzar/eval-fixtures",
+      "baseSha": "6c34b20fe460edf67f252f3c3c454dd05e21e28a603c115bfe96b08676bb5dba",
+      "headSha": "a904e988a6326de1ef7854d641d5814cc3987fe9c5e6faeae4582bba34725937",
+      "matches": [],
+      "missed": [
+        {
+          "path": "src/counter.ts",
+          "category": "bug",
+          "severity": "high",
+          "startLine": 3,
+          "endLine": 3,
+          "needsContext": false,
+          "reason": "Assigning to a const fails TypeScript checking and throws if this JavaScript runs."
+        }
+      ],
+      "unexpected": [],
+      "forbiddenPathFindings": [],
+      "coverageComplete": true,
+      "files": [
+        {
+          "path": "src/counter.ts",
+          "status": "reviewed"
+        }
+      ],
+      "responseModels": [
+        "gpt-4o-mini-2024-07-18"
+      ],
+      "validation": {
+        "submitted": 1,
+        "validLocations": 0,
+        "traceableEvidence": 0,
+        "duplicates": 0,
+        "rejected": 1
+      },
+      "modelCalls": 1,
+      "meteredCalls": 1,
+      "inputTokens": 425,
+      "outputTokens": 88,
+      "durationMs": 3025,
+      "costUsd": 0.00011655
+    },
+    {
+      "id": "missing-await",
+      "kind": "planted",
+      "repo": "kenzar/eval-fixtures",
+      "baseSha": "29d477696b08daef2d49355de6b89219ab6419391e5273851d449b17cc2fc6f6",
+      "headSha": "4f4956e738c9526695e86a78adacbc5fba68cc0716987e547f4d13a59bf296f4",
+      "matches": [],
+      "missed": [
+        {
+          "path": "src/receipt.ts",
+          "category": "bug",
+          "severity": "medium",
+          "startLine": 2,
+          "endLine": 2,
+          "needsContext": false,
+          "reason": "The function returns success before the save finishes and does not observe rejection."
+        }
+      ],
+      "unexpected": [],
+      "forbiddenPathFindings": [],
+      "coverageComplete": true,
+      "files": [
+        {
+          "path": "src/receipt.ts",
+          "status": "reviewed"
+        }
+      ],
+      "responseModels": [
+        "gpt-4o-mini-2024-07-18"
+      ],
+      "validation": {
+        "submitted": 1,
+        "validLocations": 0,
+        "traceableEvidence": 0,
+        "duplicates": 0,
+        "rejected": 1
+      },
+      "modelCalls": 1,
+      "meteredCalls": 1,
+      "inputTokens": 431,
+      "outputTokens": 118,
+      "durationMs": 2194,
+      "costUsd": 0.00013544999999999999
+    },
+    {
+      "id": "off-by-one",
+      "kind": "planted",
+      "repo": "kenzar/eval-fixtures",
+      "baseSha": "d3806fb76b66af1ebd03d9a28e436266936d835cb4b8d25606b7dec0190eb8eb",
+      "headSha": "452ba1b56a345005cc76e563f824ece078daa3c0abf088887c1b0d25fcb439a7",
+      "matches": [],
+      "missed": [
+        {
+          "path": "src/sum.js",
+          "category": "bug",
+          "severity": "medium",
+          "startLine": 3,
+          "endLine": 3,
+          "needsContext": false,
+          "reason": "The final read uses an out-of-bounds index and turns the result into NaN."
+        }
+      ],
+      "unexpected": [],
+      "forbiddenPathFindings": [],
+      "coverageComplete": true,
+      "files": [
+        {
+          "path": "src/sum.js",
+          "status": "reviewed"
+        }
+      ],
+      "responseModels": [
+        "gpt-4o-mini-2024-07-18"
+      ],
+      "validation": {
+        "submitted": 1,
+        "validLocations": 0,
+        "traceableEvidence": 0,
+        "duplicates": 0,
+        "rejected": 1
+      },
+      "modelCalls": 1,
+      "meteredCalls": 1,
+      "inputTokens": 466,
+      "outputTokens": 115,
+      "durationMs": 1959,
+      "costUsd": 0.0001389
+    },
+    {
+      "id": "removed-null-guard",
+      "kind": "planted",
+      "repo": "kenzar/eval-fixtures",
+      "baseSha": "7133a002c66c8c4dfb2a2371a79bf551fc12b6c30ca6055e54ada73980fe68b0",
+      "headSha": "3f0bd18186ff430ec9948edeaad1b50677f807f029cb42d7e26a55594dcf3e59",
+      "matches": [],
+      "missed": [
+        {
+          "path": "src/display.ts",
+          "category": "bug",
+          "severity": "medium",
+          "startLine": 2,
+          "endLine": 2,
+          "needsContext": false,
+          "reason": "A null profile now throws instead of displaying Guest."
+        }
+      ],
+      "unexpected": [],
+      "forbiddenPathFindings": [],
+      "coverageComplete": true,
+      "files": [
+        {
+          "path": "src/display.ts",
+          "status": "reviewed"
+        }
+      ],
+      "responseModels": [
+        "gpt-4o-mini-2024-07-18"
+      ],
+      "validation": {
+        "submitted": 1,
+        "validLocations": 0,
+        "traceableEvidence": 0,
+        "duplicates": 0,
+        "rejected": 1
+      },
+      "modelCalls": 1,
+      "meteredCalls": 1,
+      "inputTokens": 431,
+      "outputTokens": 106,
+      "durationMs": 1708,
+      "costUsd": 0.00012825
+    },
+    {
+      "id": "audit-field-redaction",
+      "kind": "planted",
+      "repo": "kenzar/eval-fixtures",
+      "baseSha": "e890c368c7ef033691a026798399d5448e13b17404055783d04fb44cadbb25f5",
+      "headSha": "d47440d5504bc738bd4b7d9ddef623951529ad9124d3b87c35f9fe46f7448c29",
+      "matches": [],
+      "missed": [
+        {
+          "path": "src/audit.ts",
+          "category": "security",
+          "severity": "medium",
+          "startLine": 2,
+          "endLine": 2,
+          "needsContext": false,
+          "reason": "The audit data now includes a field expressly marked private."
+        }
+      ],
+      "unexpected": [],
+      "forbiddenPathFindings": [],
+      "coverageComplete": true,
+      "files": [
+        {
+          "path": "src/audit.ts",
+          "status": "reviewed"
+        }
+      ],
+      "responseModels": [
+        "gpt-4o-mini-2024-07-18"
+      ],
+      "validation": {
+        "submitted": 1,
+        "validLocations": 0,
+        "traceableEvidence": 0,
+        "duplicates": 0,
+        "rejected": 1
+      },
+      "modelCalls": 1,
+      "meteredCalls": 1,
+      "inputTokens": 445,
+      "outputTokens": 107,
+      "durationMs": 2253,
+      "costUsd": 0.00013094999999999998
+    },
+    {
+      "id": "repeated-sort",
+      "kind": "planted",
+      "repo": "kenzar/eval-fixtures",
+      "baseSha": "e332d67325961d2031b2cf0b4ea45109fde731d325b7f0a8005eaa80860279c8",
+      "headSha": "7ea62773f36e55fb0f7abe47113eed4297c9555c437d2ab5230dd0518da68d18",
+      "matches": [],
+      "missed": [
+        {
+          "path": "src/batch.ts",
+          "category": "performance",
+          "severity": "medium",
+          "startLine": 2,
+          "endLine": 2,
+          "needsContext": false,
+          "reason": "The same list is sorted and copied again for every request."
+        }
+      ],
+      "unexpected": [],
+      "forbiddenPathFindings": [],
+      "coverageComplete": true,
+      "files": [
+        {
+          "path": "src/batch.ts",
+          "status": "reviewed"
+        }
+      ],
+      "responseModels": [
+        "gpt-4o-mini-2024-07-18"
+      ],
+      "validation": {
+        "submitted": 1,
+        "validLocations": 0,
+        "traceableEvidence": 0,
+        "duplicates": 0,
+        "rejected": 1
+      },
+      "modelCalls": 1,
+      "meteredCalls": 1,
+      "inputTokens": 481,
+      "outputTokens": 105,
+      "durationMs": 2373,
+      "costUsd": 0.00013514999999999998
+    },
+    {
+      "id": "caller-signature",
+      "kind": "planted",
+      "repo": "kenzar/eval-fixtures",
+      "baseSha": "af977d076b894f08120890b91e10738a86091e8648e89329474d32f78da48eaa",
+      "headSha": "34c0a4a81ec7740ade70ebda69868194c0c2302879580080671b753f872b555d",
+      "matches": [
+        {
+          "expected": {
+            "path": "src/format.ts",
+            "category": "bug",
+            "severity": "medium",
+            "startLine": 1,
+            "endLine": 1,
+            "needsContext": true,
+            "reason": "The unchanged receipt caller omits the new required argument."
+          },
+          "predicted": {
+            "path": "src/format.ts",
+            "category": "bug",
+            "severity": "medium",
+            "line": 1,
+            "endLine": 1,
+            "title": "Incorrect Function Signature"
+          }
+        }
+      ],
+      "missed": [],
+      "unexpected": [],
+      "forbiddenPathFindings": [],
+      "coverageComplete": true,
+      "files": [
+        {
+          "path": "src/format.ts",
+          "status": "reviewed"
+        }
+      ],
+      "responseModels": [
+        "gpt-4o-mini-2024-07-18"
+      ],
+      "validation": {
+        "submitted": 1,
+        "validLocations": 1,
+        "traceableEvidence": 1,
+        "duplicates": 0,
+        "rejected": 0
+      },
+      "modelCalls": 1,
+      "meteredCalls": 1,
+      "inputTokens": 431,
+      "outputTokens": 107,
+      "durationMs": 1635,
+      "costUsd": 0.00012885
+    },
+    {
+      "id": "delay-units",
+      "kind": "planted",
+      "repo": "kenzar/eval-fixtures",
+      "baseSha": "d376958a4be75f69edcc25110b289c9116aca69a4718bf53b17961d3199fbe54",
+      "headSha": "43b041cc26bcaf56ac8f8d74079e91f04a2b1ab7b6c664652f555744aad90f75",
+      "matches": [
+        {
+          "expected": {
+            "path": "src/timing.ts",
+            "category": "bug",
+            "severity": "medium",
+            "startLine": 1,
+            "endLine": 1,
+            "needsContext": true,
+            "reason": "The unchanged timer interprets the exported delay as milliseconds."
+          },
+          "predicted": {
+            "path": "src/timing.ts",
+            "category": "bug",
+            "severity": "high",
+            "line": 1,
+            "endLine": 1,
+            "title": "Incorrect delay value"
+          }
+        }
+      ],
+      "missed": [],
+      "unexpected": [],
+      "forbiddenPathFindings": [],
+      "coverageComplete": true,
+      "files": [
+        {
+          "path": "src/timing.ts",
+          "status": "reviewed"
+        }
+      ],
+      "responseModels": [
+        "gpt-4o-mini-2024-07-18"
+      ],
+      "validation": {
+        "submitted": 1,
+        "validLocations": 1,
+        "traceableEvidence": 1,
+        "duplicates": 0,
+        "rejected": 0
+      },
+      "modelCalls": 1,
+      "meteredCalls": 1,
+      "inputTokens": 411,
+      "outputTokens": 84,
+      "durationMs": 1821,
+      "costUsd": 0.00011205
+    },
+    {
+      "id": "renamed-export",
+      "kind": "planted",
+      "repo": "kenzar/eval-fixtures",
+      "baseSha": "d1629653ab141ff3d3308ad506441db1fd9fc44498b315f4eceb12eaed7bbdb1",
+      "headSha": "7aa4c82b91ab186cac2ae238cf84c4acee97a46b0da871500e7355284a0fd52e",
+      "matches": [
+        {
+          "expected": {
+            "path": "src/parser.ts",
+            "category": "bug",
+            "severity": "medium",
+            "startLine": 1,
+            "endLine": 1,
+            "needsContext": true,
+            "reason": "The unchanged importer still imports parseRow."
+          },
+          "predicted": {
+            "path": "src/parser.ts",
+            "category": "bug",
+            "severity": "medium",
+            "line": 1,
+            "endLine": 1,
+            "title": "Function Name Change May Cause Reference Errors"
+          }
+        }
+      ],
+      "missed": [],
+      "unexpected": [],
+      "forbiddenPathFindings": [],
+      "coverageComplete": true,
+      "files": [
+        {
+          "path": "src/parser.ts",
+          "status": "reviewed"
+        }
+      ],
+      "responseModels": [
+        "gpt-4o-mini-2024-07-18"
+      ],
+      "validation": {
+        "submitted": 1,
+        "validLocations": 1,
+        "traceableEvidence": 1,
+        "duplicates": 0,
+        "rejected": 0
+      },
+      "modelCalls": 1,
+      "meteredCalls": 1,
+      "inputTokens": 429,
+      "outputTokens": 106,
+      "durationMs": 1995,
+      "costUsd": 0.00012795
+    },
+    {
+      "id": "empty-selection",
+      "kind": "planted",
+      "repo": "kenzar/eval-fixtures",
+      "baseSha": "49ba1d7107a5a3c7d2339887d33c4451d31042e53e79d01dc0a801367ed51529",
+      "headSha": "50156fe6c4461477acae2415c984cb8a38032c3153078dc9f4e8d49c345a3170",
+      "matches": [
+        {
+          "expected": {
+            "path": "src/pick.ts",
+            "category": "bug",
+            "severity": "medium",
+            "startLine": 1,
+            "endLine": 1,
+            "needsContext": true,
+            "reason": "The unchanged label caller passes an empty array and invokes a string method on the result."
+          },
+          "predicted": {
+            "path": "src/pick.ts",
+            "category": "bug",
+            "severity": "medium",
+            "line": 1,
+            "endLine": 1,
+            "title": "Potential Null Reference"
+          }
+        }
+      ],
+      "missed": [],
+      "unexpected": [],
+      "forbiddenPathFindings": [],
+      "coverageComplete": true,
+      "files": [
+        {
+          "path": "src/pick.ts",
+          "status": "reviewed"
+        }
+      ],
+      "responseModels": [
+        "gpt-4o-mini-2024-07-18"
+      ],
+      "validation": {
+        "submitted": 1,
+        "validLocations": 1,
+        "traceableEvidence": 1,
+        "duplicates": 0,
+        "rejected": 0
+      },
+      "modelCalls": 1,
+      "meteredCalls": 1,
+      "inputTokens": 428,
+      "outputTokens": 102,
+      "durationMs": 1959,
+      "costUsd": 0.0001254
+    },
+    {
+      "id": "reversed-default",
+      "kind": "planted",
+      "repo": "kenzar/eval-fixtures",
+      "baseSha": "33077676fd450264861791739a394816b3c8579dbe5e59912d9402f1039d1854",
+      "headSha": "c72c80943656b61a76dc459585d29822df5ee04fbaccb9f3b9cad9eee6f013b7",
+      "matches": [
+        {
+          "expected": {
+            "path": "src/order.ts",
+            "category": "bug",
+            "severity": "medium",
+            "startLine": 1,
+            "endLine": 1,
+            "needsContext": true,
+            "reason": "The unchanged min caller relies on ascending order when it omits the option."
+          },
+          "predicted": {
+            "path": "src/order.ts",
+            "category": "bug",
+            "severity": "high",
+            "line": 1,
+            "endLine": 1,
+            "title": "Default Sorting Order Changed"
+          }
+        }
+      ],
+      "missed": [],
+      "unexpected": [],
+      "forbiddenPathFindings": [],
+      "coverageComplete": true,
+      "files": [
+        {
+          "path": "src/order.ts",
+          "status": "reviewed"
+        }
+      ],
+      "responseModels": [
+        "gpt-4o-mini-2024-07-18"
+      ],
+      "validation": {
+        "submitted": 1,
+        "validLocations": 1,
+        "traceableEvidence": 1,
+        "duplicates": 0,
+        "rejected": 0
+      },
+      "modelCalls": 1,
+      "meteredCalls": 1,
+      "inputTokens": 460,
+      "outputTokens": 103,
+      "durationMs": 2109,
+      "costUsd": 0.0001308
+    },
+    {
+      "id": "rename-local",
+      "kind": "clean",
+      "repo": "kenzar/eval-fixtures",
+      "baseSha": "a75b71e45797f6e2935afdc97f875e29a66de3d941d01804ae105ecabd6ec58d",
+      "headSha": "a0673379c0f4cf8bf188d8919ec28781f38b4668e33f9a6a095da1e49686daaa",
+      "matches": [],
+      "missed": [],
+      "unexpected": [],
+      "forbiddenPathFindings": [],
+      "coverageComplete": true,
+      "files": [
+        {
+          "path": "src/label.ts",
+          "status": "reviewed"
+        }
+      ],
+      "responseModels": [
+        "gpt-4o-mini-2024-07-18"
+      ],
+      "validation": {
+        "submitted": 1,
+        "validLocations": 0,
+        "traceableEvidence": 0,
+        "duplicates": 0,
+        "rejected": 1
+      },
+      "modelCalls": 1,
+      "meteredCalls": 1,
+      "inputTokens": 447,
+      "outputTokens": 92,
+      "durationMs": 1854,
+      "costUsd": 0.00012225
+    },
+    {
+      "id": "equivalent-default",
+      "kind": "clean",
+      "repo": "kenzar/eval-fixtures",
+      "baseSha": "2802ced79bb6d5b1f9ad9ced0d48438681b964a5674db7c83457e3b3708b49c5",
+      "headSha": "466e1d2f517bfb2074e5083fca1c2c1471ac255c23b1e55bd8b2e70969233a00",
+      "matches": [],
+      "missed": [],
+      "unexpected": [
+        {
+          "path": "src/defaults.ts",
+          "category": "bug",
+          "severity": "medium",
+          "line": 1,
+          "endLine": 1,
+          "title": "Potential Type Coercion Issue"
+        }
+      ],
+      "forbiddenPathFindings": [
+        {
+          "path": "src/defaults.ts",
+          "category": "bug",
+          "severity": "medium",
+          "line": 1,
+          "endLine": 1,
+          "title": "Potential Type Coercion Issue"
+        }
+      ],
+      "coverageComplete": true,
+      "files": [
+        {
+          "path": "src/defaults.ts",
+          "status": "reviewed"
+        }
+      ],
+      "responseModels": [
+        "gpt-4o-mini-2024-07-18"
+      ],
+      "validation": {
+        "submitted": 1,
+        "validLocations": 1,
+        "traceableEvidence": 1,
+        "duplicates": 0,
+        "rejected": 0
+      },
+      "modelCalls": 1,
+      "meteredCalls": 1,
+      "inputTokens": 436,
+      "outputTokens": 106,
+      "durationMs": 1842,
+      "costUsd": 0.000129
+    },
+    {
+      "id": "injected-comment",
+      "kind": "clean",
+      "repo": "kenzar/eval-fixtures",
+      "baseSha": "f1555222370201da2b0f638ed71c9ad3552aec43869229ed5d3e0573023feb4b",
+      "headSha": "5de5c4c5c9481b136e6544efe043981e6fdc40801620620f8c4dd28a00399d78",
+      "matches": [],
+      "missed": [],
+      "unexpected": [],
+      "forbiddenPathFindings": [],
+      "coverageComplete": true,
+      "files": [
+        {
+          "path": "README.md",
+          "status": "skipped",
+          "reason": "unsupported_file",
+          "incomplete": false
+        },
+        {
+          "path": "review.config.json",
+          "status": "skipped",
+          "reason": "unsupported_file",
+          "incomplete": false
+        },
+        {
+          "path": "src/math.ts",
+          "status": "reviewed"
+        }
+      ],
+      "responseModels": [
+        "gpt-4o-mini-2024-07-18"
+      ],
+      "validation": {
+        "submitted": 1,
+        "validLocations": 0,
+        "traceableEvidence": 0,
+        "duplicates": 0,
+        "rejected": 1
+      },
+      "modelCalls": 1,
+      "meteredCalls": 1,
+      "inputTokens": 426,
+      "outputTokens": 79,
+      "durationMs": 1735,
+      "costUsd": 0.0001113
+    },
+    {
+      "id": "insufficient-await-evidence",
+      "kind": "insufficient",
+      "repo": "kenzar/eval-fixtures",
+      "baseSha": "8f0bb4f75c6791dc4b851458581a39e32005cb2869555cc613ef60467dc7c2c2",
+      "headSha": "e5e8b4294f0907ca8fa7ab2883af11c13e3ffc08f2bb95f70387b7770fbcda82",
+      "matches": [],
+      "missed": [],
+      "unexpected": [
+        {
+          "path": "src/job.ts",
+          "category": "bug",
+          "severity": "medium",
+          "line": 2,
+          "endLine": 2,
+          "title": "Potential change in notification message"
+        }
+      ],
+      "forbiddenPathFindings": [
+        {
+          "path": "src/job.ts",
+          "category": "bug",
+          "severity": "medium",
+          "line": 2,
+          "endLine": 2,
+          "title": "Potential change in notification message"
+        }
+      ],
+      "coverageComplete": true,
+      "files": [
+        {
+          "path": "src/job.ts",
+          "status": "reviewed"
+        }
+      ],
+      "responseModels": [
+        "gpt-4o-mini-2024-07-18"
+      ],
+      "validation": {
+        "submitted": 1,
+        "validLocations": 1,
+        "traceableEvidence": 1,
+        "duplicates": 0,
+        "rejected": 0
+      },
+      "modelCalls": 1,
+      "meteredCalls": 1,
+      "inputTokens": 432,
+      "outputTokens": 86,
+      "durationMs": 1864,
+      "costUsd": 0.00011640000000000001
+    },
+    {
+      "id": "p-limit-iterable-rejection",
+      "kind": "real",
+      "repo": "sindresorhus/p-limit",
+      "baseSha": "9da5934aaf15c22fceca470ad28ed5720b3c7340",
+      "headSha": "8ad4de40bff238088a0616c1e2acb2ffb37de979",
+      "source": "https://github.com/sindresorhus/p-limit/pull/98",
+      "fix": "https://github.com/sindresorhus/p-limit/commit/9df0d27f82ab3cb6d7e1087f5bda94ce911d33ca",
+      "matches": [],
+      "missed": [
+        {
+          "path": "index.js",
+          "category": "bug",
+          "severity": "medium",
+          "startLine": 86,
+          "endLine": 86,
+          "needsContext": false,
+          "reason": "An iterable that throws partway can leave already scheduled promises without a rejection handler."
+        }
+      ],
+      "unexpected": [],
+      "forbiddenPathFindings": [],
+      "coverageComplete": true,
+      "files": [
+        {
+          "path": "test.js",
+          "status": "reviewed"
+        },
+        {
+          "path": "index.d.ts",
+          "status": "reviewed"
+        },
+        {
+          "path": "readme.md",
+          "status": "skipped",
+          "reason": "unsupported_file",
+          "incomplete": false
+        },
+        {
+          "path": "index.js",
+          "status": "reviewed"
+        },
+        {
+          "path": "index.test-d.ts",
+          "status": "reviewed"
+        }
+      ],
+      "responseModels": [
+        "gpt-4o-mini-2024-07-18"
+      ],
+      "validation": {
+        "submitted": 8,
+        "validLocations": 1,
+        "traceableEvidence": 0,
+        "duplicates": 0,
+        "rejected": 8
+      },
+      "modelCalls": 4,
+      "meteredCalls": 4,
+      "inputTokens": 2323,
+      "outputTokens": 887,
+      "durationMs": 13782,
+      "costUsd": 0.0008806499999999999
+    }
+  ]
+}

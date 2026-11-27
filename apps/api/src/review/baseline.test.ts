@@ -101,8 +101,10 @@ it("uses one Responses API call with a required finding submission and storage d
         timeoutMs: 20_000,
         maxOutputTokens: 2_000,
       }).review(input),
-    ).resolves.toEqual({
+    ).resolves.toMatchObject({
       candidates: [finding],
+      validation: { submitted: 1, validLocations: 1, traceableEvidence: 1, duplicates: 0 },
+      responseModel: "gpt-fixture",
       inputTokens: 150,
       outputTokens: 25,
     });
@@ -168,7 +170,7 @@ it("uses a configured MeshAPI gateway and preserves one required finding tool ca
         timeoutMs: 10_000,
         maxOutputTokens: 700,
       }).review(input),
-    ).resolves.toEqual({
+    ).resolves.toMatchObject({
       candidates: [finding],
       inputTokens: 150,
       outputTokens: 25,

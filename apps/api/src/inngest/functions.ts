@@ -1,8 +1,7 @@
-import { aiProvider } from "../ai/provider";
-import { authEnv, githubEnv, reviewEnv } from "@repo/env";
+import { authEnv, githubEnv } from "@repo/env";
 import { RetryAfterError } from "inngest";
 import { analyzeFile, finalizeAnalysis, listAnalysisTasks } from "../review/analyze";
-import { createBaselineModel } from "../review/baseline";
+import { configuredBaseline } from "../review/configured-baseline";
 import { and, eq, inArray, isNull, reviews, type Database } from "@repo/db";
 import { OUTBOX_EVENTS, reviewRequestSchema } from "@repo/shared";
 import { z } from "zod";
@@ -20,20 +19,7 @@ export function createFunctions(
   db: Database,
   github?: Pick<GitHubInstallationClient, "forRepository">,
 ) {
-  const apiMode = reviewEnv.REVIEW_API_MODE ?? (reviewEnv.OPENAI_BASE_URL ? "chat" : "responses");
-  const model =
-    aiProvider && reviewEnv.REVIEW_MODEL
-      ? createBaselineModel(
-          apiMode === "chat"
-            ? aiProvider.chat(reviewEnv.REVIEW_MODEL)
-            : aiProvider.responses(reviewEnv.REVIEW_MODEL),
-          {
-            apiMode,
-            timeoutMs: reviewEnv.REVIEW_TIMEOUT_MS,
-            maxOutputTokens: reviewEnv.REVIEW_MAX_OUTPUT_TOKENS,
-          },
-        )
-      : undefined;
+  const baseline = configuredBaseline();
   const appId = Number(githubEnv.GITHUB_APP_ID);
   return [
     ...(github
@@ -109,7 +95,7 @@ export function createFunctions(
                   throw new Error("REVIEW_PREPARATION_FAILED");
                 }
               });
-              if (!model || !appId || !("reviewId" in prepared)) return prepared;
+              if (!baseline || !appId || !("reviewId" in prepared)) return prepared;
               const reviewId = prepared.reviewId;
               const completeCheck = () =>
                 step.run("complete-check", () =>
@@ -141,8 +127,8 @@ export function createFunctions(
                     await analyzeFile(
                       db,
                       github,
-                      model,
-                      reviewEnv.REVIEW_TOKEN_BUDGET,
+                      baseline.model,
+                      baseline.tokenBudget,
                       request.data,
                       reviewId,
                       taskId,

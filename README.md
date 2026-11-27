@@ -180,7 +180,8 @@ A module is one folder in `apps/api/src/modules/<name>/` plus one wiring line:
    `type: "module"`, `private: true`) and a `tsconfig.json` extending
    `@repo/typescript-config`.
 2. Expose everything through a **single `src/index.ts`** entry; no deep
-   imports across package boundaries.
+   imports across package boundaries. The public `@repo/env/review` entry
+   lets the evaluation CLI load only review settings.
 3. Internal packages are consumed as TypeScript source (JIT) — no build
    step needed. Depend on siblings with `"workspace:*"`.
 4. Rules: packages never import from apps. `shared` imports nothing
@@ -209,3 +210,13 @@ REVIEW_API_MODE=chat
 ```
 
 `OPENAI_API_KEY` is the key passed to the OpenAI-compatible adapter. With the URL above, the adapter sends review requests to MeshAPI. A configured base URL defaults to `chat`. With no base URL, the previous direct OpenAI setup defaults to `responses`. The base URL ends at the API prefix, and the adapter adds the request path. Optional settings include `REVIEW_MAX_OUTPUT_TOKENS`, `REVIEW_TIMEOUT_MS`, and `REVIEW_TOKEN_BUDGET`.
+
+### Run the P3 baseline evaluation
+
+With the review model configured, run:
+
+```bash
+pnpm eval --mode baseline
+```
+
+The command reviews saved diffs and writes local JSON and Markdown reports. It can run without PostgreSQL or GitHub credentials. See the [case set, scoring rules, and recorded baseline](evals/README.md).

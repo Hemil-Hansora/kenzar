@@ -4,3 +4,4 @@ docs/
 AGENTS.md
 .agents/skills/
 packages/db/drizzle/
+evals/results/

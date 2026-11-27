@@ -1,5 +1,5 @@
 import { createOpenAI } from "@ai-sdk/openai";
-import { reviewEnv } from "@repo/env";
+import { reviewEnv } from "@repo/env/review";
 
 export const aiProvider = reviewEnv.OPENAI_API_KEY
   ? createOpenAI({
