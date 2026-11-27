@@ -54,18 +54,28 @@ export type GitHubInstallConfig = {
   callbackUrl: string;
 };
 
-export function createGitHubInstallationClient(config: GitHubInstallConfig) {
-  async function authenticateApp() {
-    const root = fileURLToPath(new URL("../../../../../", import.meta.url));
-    const privateKey = await readFile(resolve(root, config.privateKeyPath), "utf8").catch(() => {
-      throw new HTTPException(503, { message: "Cannot read GITHUB_APP_PRIVATE_KEY_PATH." });
-    });
-    return new Octokit({ authStrategy: createAppAuth, auth: { appId: config.appId, privateKey } });
-  }
+async function authenticateApp(config: GitHubInstallConfig) {
+  const root = fileURLToPath(new URL("../../../../../", import.meta.url));
+  const privateKey = await readFile(resolve(root, config.privateKeyPath), "utf8").catch(() => {
+    throw new HTTPException(503, { message: "Cannot read GITHUB_APP_PRIVATE_KEY_PATH." });
+  });
+  return new Octokit({ authStrategy: createAppAuth, auth: { appId: config.appId, privateKey } });
+}
 
+export function createGitHubInstallationClient(config: GitHubInstallConfig) {
   return {
+    async forRepository(installationId: number, repositoryId: number) {
+      const app = await authenticateApp(config);
+      const { data } = await app.rest.apps.createInstallationAccessToken({
+        installation_id: installationId,
+        repository_ids: [repositoryId],
+        request: { signal: AbortSignal.timeout(10_000) },
+      });
+      return new Octokit({ auth: z.string().min(1).parse(data.token) });
+    },
+
     async installUrl(state: string) {
-      const app = await authenticateApp();
+      const app = await authenticateApp(config);
       const registration = await app
         .request("GET /app", { request: { signal: AbortSignal.timeout(10_000) } })
         .then(({ data }) => appSchema.parse(data))
@@ -157,7 +167,7 @@ export function createGitHubInstallationClient(config: GitHubInstallConfig) {
           }
         }
 
-        const asApp = await authenticateApp();
+        const asApp = await authenticateApp(config);
         const { data } = await asApp.request("GET /app/installations/{installation_id}", {
           installation_id: installationId,
           request: { signal },

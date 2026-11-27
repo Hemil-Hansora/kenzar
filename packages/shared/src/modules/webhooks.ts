@@ -58,6 +58,22 @@ const pushRepositorySchema = repositoryIdentitySchema.omit({ name: true, private
   default_branch: z.string().min(1),
 });
 
+const reviewRequestDetails = {
+  headSha: shaSchema,
+  prNumber: z.number().int().positive().max(2_147_483_647),
+  action: z.enum(["opened", "reopened", "ready_for_review", "synchronize"]),
+};
+
+export const reviewRequestSchema = z.union([
+  z.object({ ...reviewRequestDetails, repositoryId: z.uuid() }),
+  z.object({
+    ...reviewRequestDetails,
+    repositoryGithubId: z.number().int().positive(),
+    installationGithubId: z.number().int().positive(),
+  }),
+]);
+export type ReviewRequest = z.output<typeof reviewRequestSchema>;
+
 /** `installation` event: metadata only; owner linking happens in the callback. */
 export const installationEventSchema = installationIdSchema.extend({
   action: z.enum(["created", "unsuspend", "suspend", "deleted"]),

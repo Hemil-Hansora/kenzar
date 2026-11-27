@@ -29,7 +29,7 @@ This folder is the canonical specification for the MVP. When implementation and 
 | GitHub access       | GitHub App + Octokit; short-lived installation tokens                               |
 | Database            | PostgreSQL + pgvector, Drizzle ORM, drizzle-kit                                     |
 | Durable work        | Inngest + a transactional outbox in PostgreSQL                                      |
-| AI                  | Vercel AI SDK + OpenAI chat/tool calls and embeddings                               |
+| AI                  | Vercel AI SDK OpenAI adapter for chat/tool calls and embeddings                               |
 | Parsing             | Tree-sitter for TypeScript/JavaScript ASTs; TypeScript Compiler API for diagnostics |
 | Validation          | Zod for external input and every model output                                       |
 | Tests               | Vitest; local PostgreSQL integration tests                                          |

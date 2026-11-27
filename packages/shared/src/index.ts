@@ -3,3 +3,4 @@ export * from "./responses";
 export * from "./modules/users";
 export * from "./modules/webhooks";
 export * from "./modules/github";
+export * from "./modules/reviews";

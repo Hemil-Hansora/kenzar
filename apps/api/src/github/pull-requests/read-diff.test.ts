@@ -84,6 +84,25 @@ describe("readPullRequestDiff", () => {
     ]);
   });
 
+  it("reloads just the requested file page against the pinned base and head", async () => {
+    const { github, fetch } = fixture();
+    const result = await readPullRequestDiff(github, { ...target, expectedBaseSha: baseSha }, 2);
+    expect(result).toMatchObject({
+      status: "ready",
+      files: [{ filename: "src/file-100.ts", page: 2 }],
+    });
+    expect(fetch.mock.calls.map(([url]) => new URL(url).searchParams.get("page"))).toEqual([
+      null,
+      "2",
+      null,
+    ]);
+    fetch.mockClear();
+    await expect(
+      readPullRequestDiff(github, { ...target, expectedBaseSha: headSha }, 2),
+    ).resolves.toEqual({ status: "superseded" });
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
   it("avoids retrieving files when the webhook head is already stale", async () => {
     const { github, fetch } = fixture();
     await expect(
@@ -107,11 +126,11 @@ describe("readPullRequestDiff", () => {
 
   it("reports missing pages and GitHub's file limit without returning partial coverage", async () => {
     const incomplete = fixture({ omitLastFile: true });
-    await expect(readPullRequestDiff(incomplete.github, target)).resolves.toEqual({
+    await expect(readPullRequestDiff(incomplete.github, target)).resolves.toMatchObject({
       status: "incomplete",
     });
     const tooLarge = fixture({ changes: 3_001 });
-    await expect(readPullRequestDiff(tooLarge.github, target)).resolves.toEqual({
+    await expect(readPullRequestDiff(tooLarge.github, target)).resolves.toMatchObject({
       status: "file_limit",
     });
     expect(tooLarge.fetch).toHaveBeenCalledOnce();

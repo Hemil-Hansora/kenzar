@@ -46,3 +46,27 @@ Append an entry at the bottom when a major feature, workflow, or roadmap phase l
 
 - **Refactored** — Grouped GitHub code and tests into `installation/`, `webhooks/`, and `pull-requests/`. Installation and webhook processing now call shared repository sync and outbox writes with their own transaction. HTTP routes, event contracts, and the database schema remain the same.
 - **Verified** — Typecheck, lint, and all 71 tests passed with isolated PostgreSQL. The relocated GitHub App client resolved the configured private key and generated a live install URL.
+
+## 2026-11-27 — P2 review intake and persistence
+
+- **Implemented** — The Inngest review function resolves enabled repositories, reads GitHub with a repository-scoped installation token, and atomically persists PR metadata, pinned review SHAs, a settings snapshot, and file tasks. The outbox event ID deduplicates writes. Stale requests are ignored and a current head supersedes older queued reviews. Missing, invalid, and oversized patches have explicit coverage reasons. The migration also adds per-invocation AI run storage.
+- **Verified** — Typecheck and lint passed. All 76 API tests passed with isolated PostgreSQL, including concurrent retries, stale events, disabled repositories, incomplete file lists, and token scoping. The migration applied on an empty database and upgraded a P1 database with existing data. A local Inngest run completed for an event targeting an unavailable repository.
+- **Open** — Add the OpenAI call and deterministic candidate validation, then wire up GitHub publication, Check Runs, retry reconciliation, and automatic debounce. Eligible reviews remain queued after intake.
+
+## 2026-11-27 — P2 diff-only OpenAI analysis
+
+- **Implemented** — With `OPENAI_API_KEY` and `REVIEW_MODEL` configured, each eligible file runs one required finding submission in a durable Inngest step. The step checks the pinned base, head, and blob before analysis. It validates finding ranges and evidence against changed lines, persists candidates and invocation metrics, and records aggregate coverage.
+- **Verified** — Typecheck, lint, and all 82 API tests passed with isolated PostgreSQL. The tests exercised the AI SDK with a mocked OpenAI endpoint, stale-head suppression, and replay after a model result was committed. The migration applied to a fresh database and preserved existing queued work on upgrade.
+- **Open** — Run against a live OpenAI model when credentials are configured. Add retry-safe GitHub review publication and Check Runs, then wire automatic debounce. Analysis runs sequentially and records provider failures per file. Suggestions remain outside the baseline submission contract.
+
+## 2026-11-28 — Configurable AI gateway
+
+- **Implemented** — Moved the reusable OpenAI adapter client into the API's AI module. The baseline reviewer receives a configured model and retains its prompt and finding validation. Environment settings select the API key, base URL, model, request format, output limit, timeout, and review token budget.
+- **Verified** — The mocked MeshAPI call targeted its Chat Completions path, used the configured credentials and model, requested a single findings submission, and validated the returned candidates. The direct Responses path also passed. Typecheck, lint, and all 83 API tests passed with isolated PostgreSQL.
+- **Open** — Verify the selected model against live MeshAPI using the owner's configured credentials.
+
+## 2026-11-28 — P2 GitHub review publication
+
+- **Implemented** — The review workflow now applies baseline policy and submits a single GitHub COMMENT review with deterministic coverage and eligible inline findings. It rechecks the pinned PR refs before each write and uses signed review/comment markers to reconcile retries and suppress duplicate inline comments. An indexed GitHub rejection can remove the identified comments and retry once.
+- **Verified** — Typecheck, lint, and all 87 tests passed with isolated PostgreSQL. GitHub fixtures covered a stale head, a lost response with delayed visibility, a duplicate finding on a separate review, and an indexed 422. The publication migration applied to an empty database and upgraded the prior schema.
+- **Open** — Verify with a live GitHub write, implement Check Runs, and debounce automatic pushes. If GitHub never exposes a review marker after an uncertain write, publication remains unconfirmed for investigation. GitHub's final PR read and review write are separate requests.

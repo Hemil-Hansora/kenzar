@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^4.0.123",
     "@hono/node-server": "^2.1.8",
     "@hono/zod-validator": "^0.9.1",
     "@octokit/auth-app": "^8.3.1",
@@ -18,6 +19,7 @@
     "@repo/db": "workspace:*",
     "@repo/env": "workspace:*",
     "@repo/shared": "workspace:*",
+    "ai": "^7.0.181",
     "hono": "^4.13.18",
     "inngest": "^4.26.2",
     "pino": "^10.4.0",

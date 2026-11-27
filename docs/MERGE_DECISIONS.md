@@ -27,7 +27,7 @@ This file records the key conflicts resolved while combining the two source docu
 - Hono API, Better Auth, Inngest.
 - GitHub App + Octokit.
 - PostgreSQL + pgvector, Drizzle ORM, drizzle-kit.
-- Vercel AI SDK + OpenAI for model calls and embeddings.
+- Vercel AI SDK OpenAI adapter for model calls and embeddings, with an environment-configured OpenAI-compatible gateway.
 - Tree-sitter TS/JS grammars for AST extraction and custom AST rules.
 - TypeScript Compiler API for controlled diagnostics.
 - Zod and Vitest.

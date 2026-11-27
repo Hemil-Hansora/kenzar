@@ -22,7 +22,7 @@ flowchart LR
   REV --> GH
   IDX --> DB
   REV --> DB
-  REV --> AI[Vercel AI SDK / OpenAI]
+  REV --> AI[Vercel AI SDK / configured model gateway]
   IDX --> EMB[OpenAI embeddings]
 ```
 
@@ -107,7 +107,7 @@ Installation callbacks and webhook handlers share repository sync and outbox wri
 
 ### AI adapter
 
-- Uses Vercel AI SDK and OpenAI for review, verification, summary, and embeddings.
+- Uses Vercel AI SDK and the OpenAI adapter. The API-local provider module reuses a configured client for model calls. Prompts and output validation live with their feature.
 - Model names and token budgets are configured through validated environment variables.
 - Do not add provider switching or a provider marketplace in MVP.
 
@@ -155,6 +155,12 @@ Detailed parser and chunk rules are in `REPOSITORY_INDEXING.md`.
 ### 5.3 Pull request review (`review-pr`)
 
 The webhook path emits `pr.review.requested { repositoryId, prNumber, headSha, action }`. The review workflow resolves the PR through its owning repository.
+
+P2 intake reads the diff with a token scoped to the target repository, then atomically writes PR metadata, the pinned review, and its file tasks. The outbox event ID supplies the review request key. Intake leaves a usable snapshot queued for analysis and records an inconclusive failure when GitHub cannot provide the full file list. Source patches stay in process.
+
+When the review model and gateway key are configured, each file analysis runs in an individual Inngest step. The step reacquires the GitHub file page and checks the repository, base SHA, head SHA, and file blob SHA. Analysis persists the validated candidates and run metrics before returning. The review records the analysis completion timestamp while awaiting publication.
+
+After P2 analysis, the publication step applies the baseline policy and attempts one GitHub COMMENT review with deterministic coverage and eligible findings. An atomic database claim records the plan before the write. A retry reconciles the signed review marker in GitHub before completing the database record. Check Runs will be wired in a separate step.
 
 1. **Create review:** fetch PR metadata; persist exact base/head SHAs and settings snapshot; create a Check Run in progress.
 2. **Load files:** fetch changed files and patches; parse valid right-side diff lines; create one `review_file_tasks` row per file, including skipped files and reasons.

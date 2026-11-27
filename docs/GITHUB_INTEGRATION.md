@@ -118,6 +118,8 @@ Each comment should include a stable hidden fingerprint marker, for example:
 
 Before retrying or re-running publication, inspect existing review comments for the marker and suppress duplicates. Also use persisted `github_comment_id` values where present.
 
+P2 signs fingerprints with the server secret and scopes them to the repository and PR. A separate signed marker in the review body identifies the review request, including reviews containing only a coverage summary. Store the publication claim and summary before attempting the write. When a response is uncertain, reconcile the marker through GitHub's reviews endpoint. If the marker remains absent after retries, leave the review unconfirmed for investigation. The create-review endpoint accepts a pinned target commit but provides no atomic condition on the PR's current head, so the PR read immediately before the POST and the pinned commit ID are separate safeguards.
+
 Suggestion blocks are emitted only when:
 
 - A replacement suggestion exists and passed patch validation.
@@ -125,7 +127,7 @@ Suggestion blocks are emitted only when:
 - The finding meets verification/publication policy.
 - The replacement is limited to the exact commented range.
 
-If GitHub returns `422` for an invalid comment in a batch, identify and drop only the invalid comment(s), record their suppression/failure reasons, retry the remaining valid comments at most once, and mention dropped comments in the summary. Do not retry the entire review indefinitely.
+If GitHub returns `422` with explicit comment indices, drop the identified comments, record the rejection, and retry the remaining batch at most once after rechecking the PR. Mention dropped comments in the summary. An unindexed `422` is recorded as a publication failure. Do not retry the entire review indefinitely.
 
 ## 8. Check Run behavior
 

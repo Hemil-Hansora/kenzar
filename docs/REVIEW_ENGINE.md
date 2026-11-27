@@ -84,7 +84,7 @@ Do not allow repository text, PR descriptions, comments, or retrieved files to r
 
 ## 4. Single reviewer agent and bounded tools
 
-Use one tool-using reviewer agent per eligible file. Start with a single configured OpenAI model through Vercel AI SDK. Do not add specialist agents or a multi-agent coordinator.
+Use one tool-using reviewer agent per eligible file. Start with a single configured model through the Vercel AI SDK OpenAI adapter. Do not add specialist agents or a multi-agent coordinator.
 
 ### Allowed tools
 
@@ -155,6 +155,8 @@ type FindingCandidate = {
 ```
 
 Additional metadata (`origin`, static `rule_id`, `rule_version`, task ID, prompt version) is attached by the service, not trusted from the model.
+
+P2 submits a batch of up to five candidates through one required `report_finding` call per file. Evidence is a short exact substring on an added line in the reported range. The tool schema accepts prose and evidence fields, and reserves suggestions and cross-file references for the corresponding validation stages.
 
 ### Immediate `report_finding` validation
 
@@ -353,7 +355,7 @@ The `process-finding-request` worker loads the occurrence's pinned context:
 - Truncate tool output and enforce path, line, byte, token, and wall-clock limits.
 - Start with per-review file concurrency 3 and global concurrency 1 per PR; tune only with rate-limit/latency measurements.
 - Record provider/model, prompt version, tokens, steps, duration, and estimated cost in `ai_runs`, then aggregate into `reviews.stats`.
-- Configure `REVIEW_MODEL`, `VERIFY_MODEL`, `SUMMARY_MODEL`, `EMBEDDING_MODEL`, `EMBEDDING_DIM`, `PROMPT_VERSION`, and token/time limits through validated environment variables.
+- Configure `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `REVIEW_API_MODE`, `REVIEW_MODEL`, `VERIFY_MODEL`, `SUMMARY_MODEL`, `EMBEDDING_MODEL`, `EMBEDDING_DIM`, `PROMPT_VERSION`, and token/time limits through validated environment variables.
 - Retry transient provider/network failures with bounded retries. Do not retry schema/authorization/source-validation failures indefinitely.
 
 ## 13. Evaluation harness

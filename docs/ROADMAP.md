@@ -43,7 +43,7 @@ The phase order intentionally establishes a diff-only baseline and evaluation ha
 - Fetch PR metadata and changed file patches through Octokit.
 - Implement `github/pull-requests/diff.ts` and fixture tests for valid right-side changed lines/hunks.
 - Implement basic file eligibility and coverage recording.
-- Make one OpenAI call per eligible file using diff-only context; this becomes evaluation mode `baseline`.
+- Make one model call per eligible file through the OpenAI adapter using diff-only context; this becomes evaluation mode `baseline`.
 - Define Zod finding-candidate schema and validate path, line, category, severity, evidence, and suggestions before persistence.
 - Publish one GitHub review with valid inline comments and a deterministic coverage block.
 - Add Check Run creation/completion with conservative neutral/success outcomes initially; merge blocking is not enabled until P6 policy is complete.

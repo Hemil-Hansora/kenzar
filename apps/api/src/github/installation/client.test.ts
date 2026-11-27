@@ -179,3 +179,23 @@ describe("GitHub installation verification", () => {
     });
   });
 });
+
+it("requests a token restricted to the target repository", async () => {
+  const fetch = vi.fn(async (url: string, init: RequestInit) => {
+    const headers = new Headers(init.headers);
+    if (new URL(url).pathname === "/app/installations/42/access_tokens") {
+      expect(init.method).toBe("POST");
+      expect(headers.get("authorization")).toMatch(/^bearer ey/i);
+      expect(JSON.parse(String(init.body))).toMatchObject({ repository_ids: [17] });
+      return Response.json({ token: "fixture-installation-token" });
+    }
+    expect(new URL(url).pathname).toBe("/repos/owner/repo/pulls/1");
+    expect(headers.get("authorization")).toMatch(/fixture-installation-token$/);
+    return Response.json({ number: 1 });
+  });
+  vi.stubGlobal("fetch", fetch);
+
+  const client = await github.forRepository(42, 17);
+  await client.rest.pulls.get({ owner: "owner", repo: "repo", pull_number: 1 });
+  expect(fetch).toHaveBeenCalledTimes(2);
+});

@@ -48,7 +48,7 @@ export function createInstallationRoutes(deps: {
     InstallationRepository,
     "requireGitHubAccount" | "connect" | "list" | "setEnabled"
   >;
-  github: GitHubInstallationClient | undefined;
+  github: Pick<GitHubInstallationClient, "installUrl" | "authorizationUrl" | "verify"> | undefined;
   secret: string;
   apiUrl: string;
   webOrigin: string;

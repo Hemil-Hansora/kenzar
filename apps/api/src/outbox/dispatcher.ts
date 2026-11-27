@@ -8,7 +8,7 @@ import {
   type Database,
   type OutboxEvent,
 } from "@repo/db";
-import { OUTBOX_EVENTS } from "@repo/shared";
+import { OUTBOX_EVENTS, reviewRequestSchema, type ReviewRequest } from "@repo/shared";
 import { z } from "zod";
 
 const BATCH_SIZE = 10;
@@ -22,25 +22,16 @@ const indexPayload = z.union([
   REPOSITORY.extend({ headSha: SHA.optional() }),
   LEGACY_REPOSITORY.extend({ headSha: SHA.optional() }),
 ]);
-const prDetails = {
-  headSha: SHA,
-  prNumber: z.number().int().positive(),
-  action: z.enum(["opened", "reopened", "ready_for_review", "synchronize"]),
-};
-const reviewPayload = z.union([
-  REPOSITORY.extend(prDetails),
-  LEGACY_REPOSITORY.extend({ ...prDetails, installationGithubId: INSTALLATION_REPO_ID }),
-]);
 type WorkflowEvent = {
   id: string;
   name: (typeof OUTBOX_EVENTS)[keyof typeof OUTBOX_EVENTS];
-  data: z.output<typeof indexPayload> | z.output<typeof reviewPayload>;
+  data: z.output<typeof indexPayload> | ReviewRequest;
 };
 
 function createEvent(row: OutboxEvent): WorkflowEvent | undefined {
   const name = row.eventName;
   if (name !== OUTBOX_EVENTS.repoIndexRequested && name !== OUTBOX_EVENTS.prReviewRequested) return;
-  const schema = name === OUTBOX_EVENTS.repoIndexRequested ? indexPayload : reviewPayload;
+  const schema = name === OUTBOX_EVENTS.repoIndexRequested ? indexPayload : reviewRequestSchema;
   const payload = schema.safeParse(row.payload);
   return payload.success ? { id: row.idempotencyKey, name, data: payload.data } : undefined;
 }

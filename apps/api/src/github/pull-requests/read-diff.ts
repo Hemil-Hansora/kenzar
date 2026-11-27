@@ -34,18 +34,38 @@ const filePageSchema = z
   )
   .max(PAGE_SIZE);
 
-type PullRequestTarget = {
+export type PullRequestTarget = {
   owner: string;
   repo: string;
   githubRepositoryId: number;
   pullNumber: number;
   expectedHeadSha: string;
+  expectedBaseSha?: string;
 };
+
+export async function readPullRequestMetadata(
+  github: Pick<Octokit, "request">,
+  target: PullRequestTarget,
+  signal: AbortSignal,
+) {
+  const { data } = await github.request("GET /repos/{owner}/{repo}/pulls/{pull_number}", {
+    owner: target.owner,
+    repo: target.repo,
+    pull_number: target.pullNumber,
+    request: { signal },
+  });
+  const pr = pullRequestSchema.parse(data);
+  if (pr.base.repo.id !== target.githubRepositoryId || pr.number !== target.pullNumber) {
+    throw new Error("GitHub returned a pull request outside the requested repository.");
+  }
+  return pr;
+}
 
 /** Pass an Octokit authenticated for the owning App installation. Keep returned patches in process. */
 export async function readPullRequestDiff(
   github: Pick<Octokit, "request">,
   target: PullRequestTarget,
+  filePage?: number,
 ) {
   const params = {
     owner: target.owner,
@@ -54,22 +74,19 @@ export async function readPullRequestDiff(
     request: { signal: AbortSignal.timeout(PR_READ_TIMEOUT_MS) },
   };
 
-  async function readMetadata() {
-    const { data } = await github.request("GET /repos/{owner}/{repo}/pulls/{pull_number}", params);
-    const pr = pullRequestSchema.parse(data);
-    if (pr.base.repo.id !== target.githubRepositoryId || pr.number !== target.pullNumber) {
-      throw new Error("GitHub returned a pull request outside the requested repository.");
-    }
-    return pr;
-  }
-
-  const before = await readMetadata();
-  if (before.head.sha !== target.expectedHeadSha) return { status: "superseded" } as const;
+  const before = await readPullRequestMetadata(github, target, params.request.signal);
+  if (
+    before.head.sha !== target.expectedHeadSha ||
+    (target.expectedBaseSha && before.base.sha !== target.expectedBaseSha)
+  )
+    return { status: "superseded" } as const;
   if (before.state !== "open" || before.draft) return { status: "ineligible" } as const;
-  if (before.changed_files > MAX_GITHUB_FILES) return { status: "file_limit" } as const;
+  if (before.changed_files > MAX_GITHUB_FILES)
+    return { status: "file_limit", pullRequest: before } as const;
 
   const files: z.output<typeof filePageSchema> = [];
-  for (let page = 1; page <= Math.ceil(before.changed_files / PAGE_SIZE); page++) {
+  const lastPage = Math.ceil(before.changed_files / PAGE_SIZE);
+  for (let page = filePage ?? 1; page <= (filePage ?? lastPage); page++) {
     const { data } = await github.request("GET /repos/{owner}/{repo}/pulls/{pull_number}/files", {
       ...params,
       page,
@@ -79,23 +96,27 @@ export async function readPullRequestDiff(
   }
 
   // GitHub lists files for the current PR, so check both refs again after pagination.
-  const after = await readMetadata();
+  const after = await readPullRequestMetadata(github, target, params.request.signal);
   if (after.head.sha !== before.head.sha || after.base.sha !== before.base.sha) {
     return { status: "superseded" } as const;
   }
   if (after.state !== "open" || after.draft) return { status: "ineligible" } as const;
   if (
-    files.length !== before.changed_files ||
+    files.length !==
+      (filePage
+        ? Math.min(PAGE_SIZE, Math.max(0, before.changed_files - (filePage - 1) * PAGE_SIZE))
+        : before.changed_files) ||
     new Set(files.map((file) => file.filename)).size !== files.length ||
     after.changed_files !== before.changed_files
   ) {
-    return { status: "incomplete" } as const;
+    return { status: "incomplete", pullRequest: before } as const;
   }
 
   return {
     status: "ready",
     pullRequest: before,
-    files: files.map(({ patch, ...file }) => ({
+    files: files.map(({ patch, ...file }, index) => ({
+      page: filePage ?? Math.floor(index / PAGE_SIZE) + 1,
       ...file,
       diff: parseFilePatch({ patch, additions: file.additions, deletions: file.deletions }),
     })),

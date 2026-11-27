@@ -41,7 +41,9 @@ export function createApp(deps: AppDeps) {
   // The dashboard (:3001) calls this API (:3000) cross-origin with session
   // cookies — a specific origin + credentials is required; "*" breaks cookies.
   app.use("*", cors({ origin: authEnv.WEB_ORIGIN, credentials: true }));
-  app.use("*", timeout(REQUEST_TIMEOUT_MS)); // Liveness: process is up, no external checks.
+  app.use("*", (c, next) =>
+    timeout(c.req.path === "/api/inngest" ? 60_000 : REQUEST_TIMEOUT_MS)(c, next),
+  );
   app.get("/health", (c) => ok(c, { status: "healthy" }));
 
   // Readiness: DB is reachable.
@@ -104,7 +106,7 @@ export function createApp(deps: AppDeps) {
     githubEnv.GITHUB_WEBHOOK_SECRET,
   );
   app.route("/api/webhooks/github", createWebhookRoutes(webhookService, requestDispatch));
-  app.use("/api/inngest", createInngestHandler(dispatcher));
+  app.use("/api/inngest", createInngestHandler(dispatcher, deps.db, github));
   app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
   app.notFound((c) =>

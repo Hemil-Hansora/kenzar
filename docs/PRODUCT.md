@@ -25,7 +25,7 @@ Organization installations may be used only where the GitHub account has granted
 | Static diagnostics | TypeScript Compiler API plus a small catalog of Tree-sitter AST rules                                         |
 | Database           | PostgreSQL + pgvector, Drizzle ORM                                                                            |
 | Background work    | Inngest, backed by a transactional outbox                                                                     |
-| AI provider        | OpenAI through Vercel AI SDK for chat/tool calls and embeddings                                               |
+| AI provider        | Vercel AI SDK OpenAI adapter with a configurable OpenAI-compatible gateway                                               |
 | Languages          | TypeScript and JavaScript only in MVP                                                                         |
 | Index strategy     | Immutable, versioned index generations; incremental work by file blob SHA; atomic active-generation promotion |
 | Finding lifecycle  | `open`, `resolved`, `reopened`, `dismissed`, across review occurrences                                        |
@@ -68,6 +68,8 @@ Every completed review contains:
 - Statistics: model names, token counts, tool steps, duration, estimated cost, verification outcomes, and publication counts.
 
 The dashboard shows the same persisted outcome; it must not invent coverage or infer an assessment from the number of comments.
+
+P2 intake queues at most 25 eligible files per review, ordered by changed-line count. Patches over 600 lines or 200,000 bytes are recorded as incomplete coverage. The intake worker allows up to three concurrent requests globally and serializes requests for the same repository and PR. Baseline analysis processes files sequentially, stops starting new files once metered usage reaches the configured 400,000-token budget, and defaults to 2,000 output tokens and a 20-second deadline per model call.
 
 ## 7. Finding categories and severity
 

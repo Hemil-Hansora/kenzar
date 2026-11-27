@@ -196,3 +196,16 @@ A module is one folder in `apps/api/src/modules/<name>/` plus one wiring line:
   spec documents (`docs/`, `AGENTS.md`) and generated files
   (`packages/db/drizzle/`) are excluded from formatting via
   `.prettierignore` (which oxfmt reads).
+
+### MeshAPI setup for P2 analysis
+
+Set the following in the root `.env` and restart the API. Choose a MeshAPI model that supports forced function calling.
+
+```dotenv
+OPENAI_API_KEY=your_meshapi_key
+OPENAI_BASE_URL=https://api.meshapi.ai/v1
+REVIEW_MODEL=openai/gpt-4o-mini
+REVIEW_API_MODE=chat
+```
+
+`OPENAI_API_KEY` is the key passed to the OpenAI-compatible adapter. With the URL above, the adapter sends review requests to MeshAPI. A configured base URL defaults to `chat`. With no base URL, the previous direct OpenAI setup defaults to `responses`. The base URL ends at the API prefix, and the adapter adds the request path. Optional settings include `REVIEW_MAX_OUTPUT_TOKENS`, `REVIEW_TIMEOUT_MS`, and `REVIEW_TOKEN_BUDGET`.

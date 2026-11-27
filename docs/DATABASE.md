@@ -149,6 +149,7 @@ This intentionally duplicates unchanged rows between generations for a simpler i
 ### `reviews`
 
 - `id` UUID PK; `pull_request_id` FK.
+- `request_key` text UNIQUE. Automatic reviews use the outbox event ID so retrying the write returns the existing review.
 - `trigger` (`webhook`, `dashboard`, later `command`); `triggered_by` nullable user/GitHub login.
 - `status`: `queued`, `running`, `succeeded`, `partial`, `failed`, `superseded`.
 - Immutable `base_sha`, `head_sha`.
@@ -158,8 +159,9 @@ This intentionally duplicates unchanged rows between generations for a simpler i
 - `summary` text.
 - `coverage` JSONB aggregate by file, counts, reasons, and limitations (derived from `review_file_tasks`).
 - `stats` JSONB aggregate for models, input/output tokens, tool steps, duration, and estimated cost (derived from `ai_runs`).
+- `publication_started_at` records that a GitHub write may be outstanding. During recovery, look up the review marker rather than issuing another write.
 - `github_review_id`, `github_check_run_id`, `error_code`, redacted `error_message`.
-- `created_at`, `started_at`, `completed_at`.
+- `created_at`, `started_at`, `analysis_completed_at`, `completed_at`. The analysis timestamp is separate from publication completion.
 
 Do not add a unique constraint on `(pull_request_id, head_sha)`: intentional re-review of the same SHA is allowed. Request idempotency is handled by webhook delivery IDs and outbox idempotency keys.
 
@@ -171,6 +173,7 @@ One row per changed file considered by one review:
 - `file_path`, `status`: `queued`, `running`, `succeeded`, `skipped`, `failed`.
 - `skip_reason`, `error_code`, `attempt_count`.
 - `base_blob_sha`, `head_blob_sha`.
+- `candidates` JSONB containing bounded, validated P2 finding candidates.
 - `context_manifest` JSONB containing IDs/metadata for snapshot, chunks, excerpts, and retrieval reasons (not huge source blobs).
 - `started_at`, `completed_at`, `created_at`.
 - Unique `(review_id, file_path)`.
