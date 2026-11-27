@@ -51,7 +51,7 @@ Organization installations may be used only where the GitHub account has granted
 ## 5. Review triggers
 
 - Automatic review on `pull_request` actions `opened`, `reopened`, `ready_for_review`, and `synchronize`, when repository auto-review is enabled. Draft pull requests are skipped until ready.
-- Rapid pushes are debounced so only the latest head SHA is processed.
+- PR updates wait 10 seconds before intake. Each update then checks GitHub and proceeds only if its head SHA is still current.
 - Manual review from the dashboard is supported in the main review slice.
 - Re-reviewing the same SHA is allowed and creates a distinct review record; request-level idempotency prevents the same event from enqueuing duplicate work.
 - A `/review` issue-comment command is deferred until the finding-actions / integration phase. It requires the additional Issues permission and author validation.
@@ -70,6 +70,8 @@ Every completed review contains:
 The dashboard shows the same persisted outcome; it must not invent coverage or infer an assessment from the number of comments.
 
 P2 intake queues at most 25 eligible files per review, ordered by changed-line count. Patches over 600 lines or 200,000 bytes are recorded as incomplete coverage. The intake worker allows up to three concurrent requests globally and serializes requests for the same repository and PR. Baseline analysis processes files sequentially, stops starting new files once metered usage reaches the configured 400,000-token budget, and defaults to 2,000 output tokens and a 20-second deadline per model call.
+
+P2 reviews only the diff. A P2 result with zero publishable findings records an inconclusive assessment and a neutral Check Run, even if all eligible files were reviewed.
 
 ## 7. Finding categories and severity
 

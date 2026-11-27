@@ -44,9 +44,9 @@ The phase order intentionally establishes a diff-only baseline and evaluation ha
 - Implement `github/pull-requests/diff.ts` and fixture tests for valid right-side changed lines/hunks.
 - Implement basic file eligibility and coverage recording.
 - Make one model call per eligible file through the OpenAI adapter using diff-only context; this becomes evaluation mode `baseline`.
-- Define Zod finding-candidate schema and validate path, line, category, severity, evidence, and suggestions before persistence.
+- Define Zod finding-candidate schema and validate path, line, category, severity, and evidence before persistence. Suggestion submissions are deferred until patch validation is available.
 - Publish one GitHub review with valid inline comments and a deterministic coverage block.
-- Add Check Run creation/completion with conservative neutral/success outcomes initially; merge blocking is not enabled until P6 policy is complete.
+- Add Check Run creation/completion with conservative neutral and cancelled outcomes for diff-only reviews; merge blocking is not enabled until P6 policy is complete.
 - Re-check head SHA before publish; stale review becomes `superseded`.
 - Add fingerprint markers and publication retry reconciliation.
 - Automatic triggers are debounced; dashboard manual review may be added as a minimal trigger.

@@ -16,9 +16,10 @@ import {
 import { reviewSettingsSnapshotSchema, type ReviewRequest } from "@repo/shared";
 import type { GitHubInstallationClient } from "../github/installation/client";
 import { readPullRequestDiff } from "../github/pull-requests/read-diff";
+import { BASELINE_POLICY_VERSION } from "../policy/baseline";
 import { planFiles } from "./eligibility";
 
-const BASELINE_VERSION = "baseline-v1";
+const BASELINE_PROMPT_VERSION = "baseline-v1";
 
 export function reviewableRepository(
   db: Database | DatabaseTransaction,
@@ -137,8 +138,8 @@ export async function prepareReview(
         baseSha: pr.base.sha,
         headSha: pr.head.sha,
         settingsSnapshot: settings,
-        policyVersion: BASELINE_VERSION,
-        promptVersion: BASELINE_VERSION,
+        policyVersion: BASELINE_POLICY_VERSION,
+        promptVersion: BASELINE_PROMPT_VERSION,
         coverage: {
           total: pr.changed_files,
           queued: tasks.filter((task) => task.status === "queued").length,

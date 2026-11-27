@@ -13,6 +13,8 @@ import { prepareReview } from "../review/intake";
 import type { OutboxDispatcher } from "../outbox/dispatcher";
 import { inngest } from "./client";
 
+const PUSH_SETTLE_DELAY = "10s";
+
 export function createFunctions(
   dispatcher: OutboxDispatcher,
   db: Database,
@@ -96,6 +98,9 @@ export function createFunctions(
               const request = reviewRequestSchema.safeParse(event.data);
               const key = z.string().min(1).max(200).safeParse(event.id);
               if (!request.success || !key.success) return { status: "invalid_request" };
+              if (request.data.action === "synchronize") {
+                await step.sleep("settle-pr-pushes", PUSH_SETTLE_DELAY);
+              }
               const prepared = await step.run("prepare-review", async () => {
                 try {
                   return await prepareReview(db, github, request.data, key.data);

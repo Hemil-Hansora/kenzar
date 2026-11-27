@@ -9,7 +9,7 @@ import {
 import { z } from "zod";
 import type { GitHubInstallationClient } from "../github/installation/client";
 import { reviewPublication, type InlineComment } from "../github/pull-requests/publish-review";
-import { selectBaselineComments } from "../policy/baseline";
+import { BASELINE_POLICY_VERSION, selectBaselineComments } from "../policy/baseline";
 import { reviewableRepository } from "./intake";
 
 const coverageSchema = z.object({
@@ -166,19 +166,16 @@ export async function publishBaselineReview(
   const reasonSummary = [...reasons].map(([reason, count]) => `${reason}: ${count}`).join(", ");
   const plan = (published: number, dropped = 0) => {
     const assessment =
-      !coverage.complete || selection.needsVerification || dropped
+      !coverage.complete || selection.needsVerification || dropped || !selection.actionableCount
         ? "inconclusive"
-        : selection.actionableCount
-          ? "changes_recommended"
-          : "approved";
+        : "changes_recommended";
     const mergeRecommendation =
-      assessment === "inconclusive"
-        ? "unable_to_assess"
-        : assessment === "changes_recommended"
-          ? "review_required"
-          : "ready";
+      assessment === "inconclusive" ? "unable_to_assess" : "review_required";
     const summary = [
       "### AI PR Review",
+      selection.actionableCount
+        ? "The diff-only review found changes worth checking."
+        : "The diff-only review found nothing it could report. Use a human review to decide whether to merge.",
       `Reviewed ${coverage.reviewed} of ${coverage.total} files · skipped ${coverage.skipped} · failed ${coverage.failed}`,
       reasonSummary && `File outcomes: ${reasonSummary}`,
       `Coverage: ${coverage.complete ? "complete" : "incomplete"} · Assessment: ${assessment}`,
@@ -202,7 +199,11 @@ export async function publishBaselineReview(
       return [];
     return tx
       .update(reviews)
-      .set({ ...publication, publicationStartedAt: new Date() })
+      .set({
+        ...publication,
+        policyVersion: BASELINE_POLICY_VERSION,
+        publicationStartedAt: new Date(),
+      })
       .where(and(runningReview, isNull(reviews.publicationStartedAt)))
       .returning({ id: reviews.id });
   });

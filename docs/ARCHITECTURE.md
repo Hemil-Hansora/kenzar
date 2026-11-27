@@ -178,7 +178,7 @@ Each durable stage should use named Inngest steps so retries resume from complet
 Concurrency rules:
 
 - At most one active review per PR at a time; a newer head SHA supersedes older in-flight work.
-- Automatic synchronize triggers are debounced per PR.
+- Automatic synchronize triggers wait 10 seconds in a durable Inngest step. Intake compares each event with the current GitHub head, so only the current event can start analysis and out-of-order delivery cannot discard it.
 - Manual requests bypass the automatic debounce, but stale-SHA and idempotency protections still apply.
 - Global review concurrency and per-review file concurrency are bounded and configurable.
 

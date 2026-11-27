@@ -15,6 +15,7 @@ import {
 } from "@repo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { analyzeFile, finalizeAnalysis, listAnalysisTasks } from "./analyze";
+import { validateFindings } from "./baseline";
 import { publishBaselineReview } from "./publish";
 import { syncReviewCheck } from "./check-run";
 import { prepareReview } from "./intake";
@@ -138,7 +139,7 @@ describe.skipIf(!databaseUrl)("P2 review intake with isolated PostgreSQL", () =>
     expect(review).toMatchObject({
       baseSha,
       headSha,
-      policyVersion: "baseline-v1",
+      policyVersion: "baseline-v2",
       settingsSnapshot: { confidenceMedium: 0.7, ignoredPaths: ["ignore/**"], version: 1 },
       coverage: { total: 5, queued: 1, skipped: 4, complete: false },
     });
@@ -545,6 +546,119 @@ describe.skipIf(!databaseUrl)("P2 review intake with isolated PostgreSQL", () =>
       );
       const [review] = await db.select().from(reviews).where(eq(reviews.id, reviewId));
       expect(review?.githubCheckRunId).toBe(checkId);
+    },
+  );
+
+  it.each([
+    { prNumber: 24, hasFinding: true, assessment: "changes_recommended", commentCount: 1 },
+    { prNumber: 25, hasFinding: false, assessment: "inconclusive", commentCount: 0 },
+  ])(
+    "reviews the current head and publishes $assessment with a neutral check",
+    async ({ prNumber, hasFinding, assessment, commentCount }) => {
+      const request = {
+        repositoryId,
+        prNumber,
+        headSha: nextHeadSha,
+        action: "synchronize",
+      } as const;
+      const latest = fixture(nextHeadSha, 1, prNumber);
+      const output = vi.fn();
+      const checkUpdate = vi.fn();
+      const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+        const path = new URL(url).pathname;
+        if (path.endsWith("/files"))
+          return Response.json([
+            {
+              filename: "src/code.ts",
+              sha: blobSha,
+              status: "modified",
+              additions: 1,
+              deletions: 0,
+              patch: "@@ -1 +1,2 @@\n const fee = 10;\n+fee = 0;",
+            },
+          ]);
+        if (path.endsWith("/comments")) return Response.json([]);
+        if (path.endsWith("/reviews") && init?.method === "POST") {
+          output(JSON.parse(String(init.body)));
+          return Response.json({ id: 910 });
+        }
+        if (path.endsWith("/check-runs") && init?.method === "POST")
+          return Response.json({ id: 911 });
+        if (path.endsWith("/check-runs/911") && init?.method === "PATCH") {
+          checkUpdate(JSON.parse(String(init.body)));
+          return Response.json({ id: 911 });
+        }
+        return latest.fetch(url);
+      });
+      const github = { forRepository: async () => new Octokit({ request: { fetch } }) };
+      await expect(
+        prepareReview(db, github, { ...request, headSha }, `settled-old-${prNumber}`),
+      ).resolves.toEqual({ status: "superseded" });
+      expect(fetch).toHaveBeenCalledOnce();
+
+      const prepared = await prepareReview(db, github, request, `settled-current-${prNumber}`);
+      if (!("reviewId" in prepared) || !prepared.reviewId) throw new Error("Missing review");
+      const { reviewId } = prepared;
+      const [taskId] = await listAnalysisTasks(db, reviewId);
+      if (!taskId) throw new Error("Missing task");
+      const model = {
+        model: "fixture-model",
+        async review(input: Parameters<typeof validateFindings>[0]) {
+          const findings = hasFinding
+            ? [
+                {
+                  path: input.path,
+                  line: 2,
+                  endLine: null,
+                  severity: "medium",
+                  category: "bug",
+                  confidence: 0.95,
+                  title: "Assignment to a constant",
+                  explanation:
+                    "This throws when the module runs. Remove the reassignment or use let if the value must change.",
+                  evidence: "fee = 0;",
+                },
+              ]
+            : [];
+          return {
+            candidates: validateFindings(input, { findings }),
+            inputTokens: 20,
+            outputTokens: 15,
+          };
+        },
+      };
+      await syncReviewCheck(db, github, request, reviewId, 117, "start");
+      await analyzeFile(db, github, model, 400_000, request, reviewId, taskId);
+      await finalizeAnalysis(db, reviewId);
+      await publishBaselineReview(db, github, request, reviewId, "fixture");
+      await syncReviewCheck(db, github, request, reviewId, 117, "complete");
+
+      expect(output).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          event: "COMMENT",
+          commit_id: nextHeadSha,
+          body: expect.stringContaining(
+            hasFinding ? "found changes worth checking" : "found nothing it could report",
+          ),
+        }),
+      );
+      expect(output.mock.calls[0]?.[0].comments).toHaveLength(commentCount);
+      if (hasFinding)
+        expect(output.mock.calls[0]?.[0].comments[0]).toMatchObject({
+          path: "src/code.ts",
+          line: 2,
+          side: "RIGHT",
+        });
+      expect(checkUpdate).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ conclusion: "neutral" }),
+      );
+      const [review] = await db.select().from(reviews).where(eq(reviews.id, reviewId));
+      expect(review).toMatchObject({
+        status: "succeeded",
+        assessment,
+        policyVersion: "baseline-v2",
+        coverage: { reviewed: 1, complete: true },
+      });
     },
   );
 

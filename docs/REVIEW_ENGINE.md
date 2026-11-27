@@ -307,6 +307,8 @@ Coverage is incomplete when any eligible file failed or was skipped for a covera
 
 Review status is `succeeded` only when all required eligible files completed and coverage is complete. If meaningful review work completed but coverage is incomplete, status is `partial`. Fatal setup failures may be `failed`. Superseded runs are `superseded`.
 
+P2 uses a conservative subset of this assessment policy. Complete diff-only coverage with zero actionable findings is recorded as inconclusive, since a baseline pass alone cannot establish merge readiness.
+
 ### 10.4 GitHub Check Run mapping
 
 | Assessment            | Check conclusion | Meaning                                                      |

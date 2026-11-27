@@ -141,7 +141,7 @@ Create a Check Run named **AI PR Review** with `in_progress` at review start. Co
 | `approved`            | `success`        |
 | `superseded`          | `cancelled`      |
 
-The P2 workflow records a database reservation before creating the check. The GitHub request uses the local review ID as its external ID. If the response is lost, retry looks for the same ID on the pinned commit under the configured GitHub App. Check creation does not repeat an uncertain write. The completion step updates the existing check by its persisted ID. P2 emits only success, neutral, and cancelled.
+The P2 workflow records a database reservation before creating the check. The GitHub request uses the local review ID as its external ID. If the response is lost, retry looks for the same ID on the pinned commit under the configured GitHub App. Check creation does not repeat an uncertain write. The completion step updates the existing check by its persisted ID. P2 emits neutral for completed diff-only reviews and cancelled for stale snapshots. The success mapping remains available for an approved assessment.
 
 Include exact reviewed commit SHA, concise summary, coverage, and dashboard link where one exists. A Check Run alone does not block merging: branch protection or a ruleset must require this check. State this clearly in the dashboard.
 
@@ -169,7 +169,7 @@ A future `/review` comment trigger must:
 - Duplicate `X-GitHub-Delivery` → `200`, no duplicate outbox event.
 - Unsupported event/action → delivery recorded as ignored.
 - Installation/repository removal disables new work.
-- Rapid synchronize events debounce to latest head SHA.
+- Rapid synchronize events wait 10 seconds, then intake stops stale heads before fetching file diffs.
 - Diff parser maps right-side lines correctly across multiple hunks.
 - A stale review never posts inline comments.
 - Repeated publication does not duplicate comments.

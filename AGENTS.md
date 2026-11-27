@@ -2,7 +2,7 @@
 
 You are implementing **AI PR Reviewer**, a GitHub App that reviews pull requests using repository-aware context. Read this file first, then read `PRODUCT.md`, the current phase in `ROADMAP.md`, and only the design documents required for that phase.
 
-**Current phase:** P2 — Diff-only baseline review. Read `ARCHITECTURE.md` §5.3, §6–8, `DATABASE.md` §5 and §7, `GITHUB_INTEGRATION.md` §6–8, and `REVIEW_ENGINE.md` §2 and §5 before implementing. Update this line when a phase is completed.
+**Current phase:** P3 — Evaluation harness and baseline numbers. Read `REVIEW_ENGINE.md` §13 and `TESTING.md` §5–6 before implementing. Update this line when a phase is completed.
 
 ## 1. Fixed stack
 
@@ -15,7 +15,7 @@ You are implementing **AI PR Reviewer**, a GitHub App that reviews pull requests
 - PostgreSQL + pgvector; Drizzle ORM + drizzle-kit.
 - Inngest for durable jobs; PostgreSQL transactional outbox for enqueue reliability.
 - GitHub App through Octokit.
-- Vercel AI SDK with OpenAI for model calls and embeddings. Model names come from validated environment variables.
+- Vercel AI SDK with the OpenAI adapter for model calls and embeddings. Gateway URLs and model names come from validated environment variables.
 - Tree-sitter TypeScript/JavaScript grammars for AST extraction and custom AST rules.
 - TypeScript Compiler API for bounded diagnostics; it does not authorize executing repository code.
 - Zod for all external input and all model output; Vitest for tests.
@@ -82,7 +82,7 @@ If two documents disagree, stop and resolve the conflict; do not silently choose
 
 ## 6. AI and review rules
 
-- Use one configured OpenAI model initially; do not build a provider marketplace.
+- Use one configured review model initially; do not build a provider marketplace.
 - Keep agent tools read-only, bounded, and scoped to the installed repository and pinned commit.
 - The model's final free-form response is not a finding. Only a validated `report_finding` tool submission creates a candidate.
 - Critical and high findings require verification. Low-confidence findings are suppressed. A model never decides whether its own finding blocks a merge.
@@ -127,6 +127,7 @@ After editing:
 4. Update docs and `.env.example` where appropriate.
 5. After implementing a major feature, workflow, or roadmap phase, append a dated entry to `PROGRESSS.md` with what shipped, what was verified, and any remaining work that affects the milestone. Record corrections in a new entry and preserve earlier entries.
 6. Report changed files, commands run, test results, known limitations, and the next smallest task.
+7. After every implementation, explain it to the owner in the final response. Describe why the change was needed, then walk through a concrete example from its entry point to its outcome. Name and link the key files and functions, explain what data moves or is stored and why, and cover important branches, failure behavior, and what the tests actually verified. Break larger changes into numbered parts and use a small diagram or annotated snippet when it helps. Assume the owner is learning the codebase and define unfamiliar terms as they appear.
 
 ## 9. Definition of done per task
 

@@ -76,3 +76,9 @@ Append an entry at the bottom when a major feature, workflow, or roadmap phase l
 - **Implemented** — Reviews with a configured model start an AI PR Review check on the pinned head. The workflow reserves creation in PostgreSQL and recovers an uncertain create via GitHub's external ID scoped to the app and commit. After publication, it rechecks the PR and completes the check as success, neutral, or cancelled. Workflow failure handling attempts to close an existing check with a conservative outcome.
 - **Verified** — Typecheck, lint, and all 91 tests passed with isolated PostgreSQL. GitHub fixtures covered lost create responses, filtering out checks owned by another app, success, incomplete coverage, and changed heads. The Check Run migration applied to a fresh database and upgraded the previous schema.
 - **Open** — Verify publication and Check Runs on a live PR, then add automatic push debounce. Existing published reviews are not backfilled.
+
+## 2026-11-28 — P2 baseline complete
+
+- **Implemented** — Push events wait 10 seconds before review intake. Intake skips a head that is no longer current, even if its webhook arrives late. A diff-only pass with nothing to report now explains its limits in the GitHub review and completes its Check Run as neutral.
+- **Verified** — The owner's live test confirmed a GitHub review and the matching database record with a Check Run ID. All 93 tests passed with isolated PostgreSQL. The new fixtures ran the current head from intake to publication, verified an inline comment on the added line for a supplied finding, and verified a neutral empty result. A local Inngest smoke test confirmed the push waits while an opened PR proceeds directly.
+- **Open for P3** — The live baseline missed an assignment to a constant. Add that case to the evaluation set and measure model misses separately from validation rejections. Live inline and rapid-push cases were exercised with fixtures rather than a second live GitHub write.
