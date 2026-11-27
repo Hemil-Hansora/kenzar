@@ -16,6 +16,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { analyzeFile, finalizeAnalysis, listAnalysisTasks } from "./analyze";
 import { publishBaselineReview } from "./publish";
+import { syncReviewCheck } from "./check-run";
 import { prepareReview } from "./intake";
 
 const databaseUrl = process.env.KENZAR_TEST_DATABASE_URL;
@@ -432,6 +433,120 @@ describe.skipIf(!databaseUrl)("P2 review intake with isolated PostgreSQL", () =>
     );
     expect(metadata.fetch).toHaveBeenCalledTimes(2);
   });
+
+  it.each([
+    {
+      prNumber: 20,
+      status: "succeeded",
+      assessment: "approved",
+      current: headSha,
+      conclusion: "success",
+    },
+    {
+      prNumber: 21,
+      status: "partial",
+      assessment: "inconclusive",
+      current: headSha,
+      conclusion: "neutral",
+    },
+    {
+      prNumber: 22,
+      status: "superseded",
+      assessment: null,
+      current: nextHeadSha,
+      conclusion: "cancelled",
+    },
+    {
+      prNumber: 23,
+      status: "succeeded",
+      assessment: "approved",
+      current: nextHeadSha,
+      conclusion: "cancelled",
+    },
+  ])(
+    "reconciles a lost check creation and completes it as $conclusion for PR $prNumber",
+    async ({ prNumber, status, assessment, current, conclusion }) => {
+      const request = { repositoryId, prNumber, headSha, action: "opened" } as const;
+      const prepared = await prepareReview(
+        db,
+        fixture(headSha, 5, prNumber).github,
+        request,
+        `check-${prNumber}`,
+      );
+      if (!("reviewId" in prepared) || !prepared.reviewId) throw new Error("Missing review");
+      const { reviewId } = prepared;
+      const appId = 119;
+      const checkId = 831;
+      const starts = vi.fn();
+      const updates = vi.fn();
+      let externalId = "";
+      let metadata = fixture(headSha, 5, prNumber);
+      const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+        const endpoint = new URL(url);
+        const path = endpoint.pathname;
+        if (path.endsWith("/check-runs") && init?.method === "POST") {
+          const payload = JSON.parse(String(init.body));
+          starts(payload);
+          externalId = payload.external_id;
+          throw new Error("Lost response");
+        }
+        if (path.endsWith("/check-runs")) {
+          expect(endpoint.searchParams.get("app_id")).toBe(String(appId));
+          const item = {
+            id: checkId,
+            external_id: externalId,
+            name: "AI PR Review",
+            head_sha: headSha,
+          };
+          return Response.json({
+            check_runs: [
+              { ...item, id: 777, app: { id: appId + 1 } },
+              { ...item, app: { id: appId } },
+            ],
+          });
+        }
+        if (path.endsWith(`/check-runs/${checkId}`)) {
+          expect(init?.method).toBe("PATCH");
+          updates(JSON.parse(String(init?.body)));
+          return Response.json({ id: checkId });
+        }
+        return metadata.fetch(url);
+      });
+      const github = { forRepository: async () => new Octokit({ request: { fetch } }) };
+      await expect(
+        syncReviewCheck(db, github, request, reviewId, appId, "start"),
+      ).rejects.toThrow();
+      await syncReviewCheck(db, github, request, reviewId, appId, "start");
+      expect(starts).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          name: "AI PR Review",
+          head_sha: headSha,
+          status: "in_progress",
+          external_id: `kenzar-review:${reviewId}`,
+        }),
+      );
+      await db
+        .update(reviews)
+        .set({
+          status,
+          assessment,
+          completedAt: new Date(),
+          summary: "Reviewed one file.",
+        })
+        .where(eq(reviews.id, reviewId));
+      metadata = fixture(current, 5, prNumber);
+      await syncReviewCheck(db, github, request, reviewId, appId, "complete");
+      expect(updates).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          status: "completed",
+          conclusion,
+          output: expect.objectContaining({ summary: expect.stringContaining(headSha) }),
+        }),
+      );
+      const [review] = await db.select().from(reviews).where(eq(reviews.id, reviewId));
+      expect(review?.githubCheckRunId).toBe(checkId);
+    },
+  );
 
   it("records incomplete GitHub coverage and refuses to fetch disabled repositories", async () => {
     const { github } = fixture(nextHeadSha, 6);

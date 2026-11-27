@@ -160,7 +160,7 @@ P2 intake reads the diff with a token scoped to the target repository, then atom
 
 When the review model and gateway key are configured, each file analysis runs in an individual Inngest step. The step reacquires the GitHub file page and checks the repository, base SHA, head SHA, and file blob SHA. Analysis persists the validated candidates and run metrics before returning. The review records the analysis completion timestamp while awaiting publication.
 
-After P2 analysis, the publication step applies the baseline policy and attempts one GitHub COMMENT review with deterministic coverage and eligible findings. An atomic database claim records the plan before the write. A retry reconciles the signed review marker in GitHub before completing the database record. Check Runs will be wired in a separate step.
+After P2 analysis, the publication step applies the baseline policy and attempts one GitHub COMMENT review with deterministic coverage and eligible findings. An atomic database claim records the plan before the write. A retry reconciles the signed review marker in GitHub before completing the database record. Separate Check Run steps start a check on the pinned head and update it after publication. A retry recovers an existing GitHub check by its external ID before updating it.
 
 1. **Create review:** fetch PR metadata; persist exact base/head SHAs and settings snapshot; create a Check Run in progress.
 2. **Load files:** fetch changed files and patches; parse valid right-side diff lines; create one `review_file_tasks` row per file, including skipped files and reasons.

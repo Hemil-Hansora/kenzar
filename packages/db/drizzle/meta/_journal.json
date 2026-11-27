@@ -43,6 +43,13 @@
       "when": 1795808924835,
       "tag": "0005_loose_swordsman",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795809612404,
+      "tag": "0006_tranquil_tana_nile",
+      "breakpoints": true
     }
   ]
 }

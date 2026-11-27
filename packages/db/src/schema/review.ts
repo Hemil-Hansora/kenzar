@@ -67,6 +67,7 @@ export const reviews = pgTable(
     stats: jsonb("stats"),
     publicationStartedAt: timestamp("publication_started_at", { withTimezone: true }),
     githubReviewId: bigint("github_review_id", { mode: "number" }),
+    checkRunStartedAt: timestamp("check_run_started_at", { withTimezone: true }),
     githubCheckRunId: bigint("github_check_run_id", { mode: "number" }),
     errorCode: text("error_code"),
     errorMessage: text("error_message"),

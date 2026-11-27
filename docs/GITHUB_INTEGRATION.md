@@ -141,6 +141,8 @@ Create a Check Run named **AI PR Review** with `in_progress` at review start. Co
 | `approved`            | `success`        |
 | `superseded`          | `cancelled`      |
 
+The P2 workflow records a database reservation before creating the check. The GitHub request uses the local review ID as its external ID. If the response is lost, retry looks for the same ID on the pinned commit under the configured GitHub App. Check creation does not repeat an uncertain write. The completion step updates the existing check by its persisted ID. P2 emits only success, neutral, and cancelled.
+
 Include exact reviewed commit SHA, concise summary, coverage, and dashboard link where one exists. A Check Run alone does not block merging: branch protection or a ruleset must require this check. State this clearly in the dashboard.
 
 Before publishing comments or completing the Check Run:

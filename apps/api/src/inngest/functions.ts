@@ -1,12 +1,13 @@
 import { aiProvider } from "../ai/provider";
-import { authEnv, reviewEnv } from "@repo/env";
+import { authEnv, githubEnv, reviewEnv } from "@repo/env";
 import { RetryAfterError } from "inngest";
 import { analyzeFile, finalizeAnalysis, listAnalysisTasks } from "../review/analyze";
 import { createBaselineModel } from "../review/baseline";
-import type { Database } from "@repo/db";
+import { and, eq, inArray, isNull, reviews, type Database } from "@repo/db";
 import { OUTBOX_EVENTS, reviewRequestSchema } from "@repo/shared";
 import { z } from "zod";
 import type { GitHubInstallationClient } from "../github/installation/client";
+import { syncReviewCheck } from "../review/check-run";
 import { publishBaselineReview } from "../review/publish";
 import { prepareReview } from "../review/intake";
 import type { OutboxDispatcher } from "../outbox/dispatcher";
@@ -31,6 +32,7 @@ export function createFunctions(
           },
         )
       : undefined;
+  const appId = Number(githubEnv.GITHUB_APP_ID);
   return [
     ...(github
       ? [
@@ -38,6 +40,50 @@ export function createFunctions(
             {
               id: "review-pr",
               triggers: [{ event: OUTBOX_EVENTS.prReviewRequested }],
+              async onFailure({ event, step }) {
+                const original = event.data.event;
+                const request = reviewRequestSchema.safeParse(original.data);
+                if (!request.success || !original.id || !appId) return;
+                const requestKey = original.id;
+                const reviewId = await step.run("fail-review", async () => {
+                  try {
+                    const [review] = await db
+                      .update(reviews)
+                      .set({
+                        status: "failed",
+                        assessment: "inconclusive",
+                        mergeRecommendation: "unable_to_assess",
+                        errorCode: "REVIEW_WORKFLOW_FAILED",
+                        completedAt: new Date(),
+                      })
+                      .where(
+                        and(
+                          eq(reviews.requestKey, requestKey),
+                          inArray(reviews.status, ["queued", "running"]),
+                          isNull(reviews.publicationStartedAt),
+                        ),
+                      )
+                      .returning({ id: reviews.id });
+                    if (review) return review.id;
+                    const [existing] = await db
+                      .select({ id: reviews.id })
+                      .from(reviews)
+                      .where(eq(reviews.requestKey, requestKey));
+                    return existing?.id ?? null;
+                  } catch {
+                    throw new Error("REVIEW_FAILURE_RECORDING_FAILED");
+                  }
+                });
+                if (reviewId) {
+                  await step.run("complete-failed-check", () =>
+                    syncReviewCheck(db, github, request.data, reviewId, appId, "failed").catch(
+                      () => {
+                        throw new Error("CHECK_COMPLETION_FAILED");
+                      },
+                    ),
+                  );
+                }
+              },
               concurrency: [
                 { limit: 3 },
                 {
@@ -58,13 +104,27 @@ export function createFunctions(
                   throw new Error("REVIEW_PREPARATION_FAILED");
                 }
               });
-              if (
-                !model ||
-                !("reviewId" in prepared) ||
-                (prepared.status !== "queued" && prepared.status !== "running")
-              )
-                return prepared;
+              if (!model || !appId || !("reviewId" in prepared)) return prepared;
               const reviewId = prepared.reviewId;
+              const completeCheck = () =>
+                step.run("complete-check", () =>
+                  syncReviewCheck(db, github, request.data, reviewId, appId, "complete").catch(
+                    () => {
+                      throw new Error("CHECK_COMPLETION_FAILED");
+                    },
+                  ),
+                );
+              if (["queued", "running", "failed"].includes(prepared.status)) {
+                await step.run("start-check", () =>
+                  syncReviewCheck(db, github, request.data, reviewId, appId, "start").catch(() => {
+                    throw new Error("CHECK_CREATION_FAILED");
+                  }),
+                );
+              }
+              if (prepared.status !== "queued" && prepared.status !== "running") {
+                await completeCheck();
+                return prepared;
+              }
               const tasks = await step.run("list-analysis-tasks", () =>
                 listAnalysisTasks(db, reviewId).catch(() => {
                   throw new Error("ANALYSIS_TASK_LIST_FAILED");
@@ -105,6 +165,7 @@ export function createFunctions(
                   throw new Error("REVIEW_PUBLICATION_FAILED");
                 }),
               );
+              await completeCheck();
               return { reviewId };
             },
           ),

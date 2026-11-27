@@ -1,0 +1,1 @@
+ALTER TABLE "reviews" ADD COLUMN "check_run_started_at" timestamp with time zone;

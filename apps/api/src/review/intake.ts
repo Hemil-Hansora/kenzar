@@ -20,7 +20,11 @@ import { planFiles } from "./eligibility";
 
 const BASELINE_VERSION = "baseline-v1";
 
-export function reviewableRepository(db: Database | DatabaseTransaction, request: ReviewRequest) {
+export function reviewableRepository(
+  db: Database | DatabaseTransaction,
+  request: ReviewRequest,
+  includeDisabled = false,
+) {
   const identity =
     "repositoryId" in request
       ? eq(repositories.id, request.repositoryId)
@@ -45,8 +49,8 @@ export function reviewableRepository(db: Database | DatabaseTransaction, request
         identity,
         eq(githubInstallations.status, "active"),
         isNull(repositories.disconnectedAt),
-        eq(repositories.isEnabled, true),
-        eq(repositorySettings.autoReview, true),
+        includeDisabled ? undefined : eq(repositories.isEnabled, true),
+        includeDisabled ? undefined : eq(repositorySettings.autoReview, true),
       ),
     );
 }
